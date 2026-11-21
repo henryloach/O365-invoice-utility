@@ -1,14 +1,14 @@
+import { Invoice } from "./types"
+
 export type Model = {
-    selected: Selected
+    invoiceList : Invoice[]
 }
 
 export const initModel: Model = {
-    selected: 'p1'
+    invoiceList : []
 }
 
-export type Selected = 'p1' | 'p2' | 'p3'
-
-export type Message = 'select p1' | 'select p2' | 'select p3'
+export type Message = 'foo'
 
 export type ViewFunction = (model: Model, dispatch: DispatchFunction) => void
 export type UpdateFunction = (model: Model, message: Message) => Model
