@@ -1,5 +1,18 @@
-import { UpdateFunction } from "./model";
+import { UpdateFunction } from "./model"
 
 export const update: UpdateFunction = (model, message) => {
-    return model
+    switch (message.type) {
+        case 'file loaded':
+            return {
+                ...model,
+                invoiceList: [
+                    ...model.invoiceList,
+                    ...message.pages
+                ]
+                ,loadedFiles: [
+                    ...model.loadedFiles,
+                    message.file
+                ]
+            }
+    }
 }

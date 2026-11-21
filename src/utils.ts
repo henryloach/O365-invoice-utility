@@ -1,14 +1,20 @@
 
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
 
-export async function extractPdfText(file: Blob): Promise<void> {
-    const buffer = await file.arrayBuffer()
+export type ExtractedPage = {
+    sourceFile: File
+    pageNumber: number
+    text: string
+}
+
+export async function extractPdfText(sourceFile: File): Promise<ExtractedPage[]> {
+    const buffer = await sourceFile.arrayBuffer()
 
     const pdf = await pdfjsLib.getDocument({
         data: new Uint8Array(buffer)
     }).promise
 
-    console.log(`Pages: ${pdf.numPages}`)
+    const pages: ExtractedPage[] = []
 
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         const page = await pdf.getPage(pageNumber)
@@ -17,9 +23,14 @@ export async function extractPdfText(file: Blob): Promise<void> {
         const text = content.items
             .filter(item => 'str' in item)
             .map(item => item.str)
-            .join(' --- ')
+            .join(' ')
 
-        console.log(`Page ${pageNumber}:`)
-        console.log(text)
+        pages.push({
+            sourceFile,
+            pageNumber,
+            text
+        })
     }
+
+    return pages
 }

@@ -1,18 +1,25 @@
 import { ViewFunction } from "./model"
-import { extractPdfText } from "./test"
+import { extractPdfText } from "./utils"
 
 export const viewInit: ViewFunction = (model, dispatch) => {
 
     const pdfPicker = document.getElementById('pdfPicker') as HTMLInputElement
 
     pdfPicker.addEventListener('change', async () => {
-        const files = pdfPicker.files;
-
-        if (!files) return
+        const files = Array.from(pdfPicker.files ?? [])
 
         for (const file of files) {
             console.log(`Processing: ${file.name}`)
-            await extractPdfText(file)
+
+            const pages = await extractPdfText(file)
+
+            dispatch({
+                type: 'file loaded',
+                file,
+                pages
+            })
         }
+
+        pdfPicker.value = ''
     })
 }
