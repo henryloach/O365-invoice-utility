@@ -25,7 +25,7 @@ export type Font = 'serif' | 'sans-serif' | 'script' | 'classic script' | 'handw
 export type International = 'Globale' | 'StandardTracked' | 'DHLExpress'
 export type Domestic = 'DPD' | 'RM48' | 'RM24'
 
-type SourceFileDetails = {
+export type SourceFileDetails = {
     sourceFileName : string
     pageRangeStart : number
     pageRangeEnd : number
