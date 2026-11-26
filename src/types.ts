@@ -1,4 +1,5 @@
 export type Invoice = {
+    store : 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
     orderId : string
     shipping : International | Domestic
     items : Item[]
