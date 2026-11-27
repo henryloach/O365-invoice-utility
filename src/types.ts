@@ -16,6 +16,7 @@ export type Item = {
 }
 
 export type PersonalisationDetails = {
+    type : 'engraving' | 'embossing' | 'printing'
     position : string
     font : Font
     text : string
@@ -28,6 +29,5 @@ export type Domestic = 'DPD' | 'RM48' | 'RM24'
 
 export type SourceFileDetails = {
     sourceFileName : string
-    pageRangeStart : number
-    pageRangeEnd : number
+    inputFilePageRange : [number, number]
 }

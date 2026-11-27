@@ -7,7 +7,7 @@ export const update: UpdateFunction = (model, message) => {
                 ...model,
                 invoiceList: [
                     ...model.invoiceList,
-                    ...message.pages
+                    ...message.invoices
                 ]
                 ,loadedFiles: [
                     ...model.loadedFiles,

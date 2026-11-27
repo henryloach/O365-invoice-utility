@@ -1,9 +1,7 @@
 import { Invoice } from "./types"
-import { ExtractedPage } from "./utils"
-
 
 export type Model = {
-    invoiceList : ExtractedPage[]
+    invoiceList : Invoice[]
     loadedFiles : File[]
 }
 
@@ -13,7 +11,7 @@ export const initModel: Model = {
 }
 
 export type Message =
-    | { type: 'file loaded', file: File, pages: ExtractedPage[] }
+    | { type: 'file loaded', file: File, invoices: Invoice[] }
 
 export type ViewFunction = (model: Model, dispatch: DispatchFunction) => void
 export type UpdateFunction = (model: Model, message: Message) => Model
