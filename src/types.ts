@@ -12,7 +12,7 @@ export type Item = {
     sku : string
     giftWrap? : 'red ribbon' | 'blue ribbon'
     giftCard : boolean
-    personalisation? : PersonalisationDetails
+    personalisation? : PersonalisationDetails[]
 }
 
 export type PersonalisationDetails = {

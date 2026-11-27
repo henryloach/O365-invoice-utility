@@ -1,10 +1,14 @@
 
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
+import { PersonalisationDetails } from './types'
+
+const isInvoiceStart = (page: ExtractedPage): boolean =>
+    page.items[0].str === 'Delivery Address'
 
 export type ExtractedPage = {
     sourceFile: File
     pageNumber: number
-    text: string
+    items: any[]
 }
 
 export async function extractPdfText(sourceFile: File): Promise<ExtractedPage[]> {
@@ -40,17 +44,67 @@ export async function extractPdfText(sourceFile: File): Promise<ExtractedPage[]>
         }
 
 
-        const text = content.items
+        const items = content.items
             .filter(item => 'str' in item)
-            .map(item => item.str)
-            .join(' ')
+            .filter(item => item.str.trim() !== '')
 
         pages.push({
             sourceFile,
             pageNumber,
-            text
+            items
         })
     }
 
     return pages
+}
+
+export function groupInvoicePages(
+    pages: ExtractedPage[]
+): ExtractedPage[][] {
+    const invoices: ExtractedPage[][] = []
+
+    for (const page of pages) {
+        if (page.items[0].str === 'Delivery Address') {
+            invoices.push([page])
+        } else if (invoices.length > 0) {
+            invoices[invoices.length - 1].push(page)
+        } else {
+            console.warn('Page does not appear to belong to an invoice:', page)
+        }
+    }
+
+    return invoices
+}
+
+export function getInvoicePagesItems(invoicePages: ExtractedPage[][]): string[][] {
+    const pageItemList = []
+    for (const pages of invoicePages) {
+        const items = pages.flatMap(page => page.items)
+        pageItemList.push(items)
+    }
+    return pageItemList
+}
+
+function parsePersonalisation(
+    position: string,
+    message: string,
+    font: string
+): PersonalisationDetails[] {
+    const details: PersonalisationDetails[] = []
+
+    const parts = message.split(' || ')
+
+    for (const part of parts) {
+        const match = part.match(/^(.+?) Text : (.+)$/)
+
+        if (!match) continue
+
+        details.push({
+            position: match[1],
+            font: font.toLowerCase() as PersonalisationDetails['font'],
+            text: match[2]
+        })
+    }
+
+    return details
 }

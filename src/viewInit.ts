@@ -1,5 +1,5 @@
 import { ViewFunction } from "./model"
-import { extractPdfText } from "./utils"
+import { ExtractedPage, extractPdfText, getInvoicePagesItems, groupInvoicePages } from "./utils"
 
 export const viewInit: ViewFunction = (model, dispatch) => {
 
@@ -12,6 +12,10 @@ export const viewInit: ViewFunction = (model, dispatch) => {
             console.log(`Processing: ${file.name}`)
 
             const pages = await extractPdfText(file)
+            const invoicePages = groupInvoicePages(pages)
+            const invoiceItems = getInvoicePagesItems(invoicePages)
+
+            console.log('invoiceItems', invoiceItems)
 
             dispatch({
                 type: 'file loaded',
