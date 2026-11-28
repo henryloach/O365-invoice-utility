@@ -18,6 +18,7 @@ export const viewInit: ViewFunction = (model, dispatch) => {
                 file,
                 invoices
             })
+            // console.log('loaded', model.loadedFiles.map(file => file.name))
         }
 
         pdfPicker.value = ''

@@ -1,6 +1,6 @@
 
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
-import { Invoice, PersonalisationDetails } from './types'
+import { Invoice, Item, PersonalisationDetails } from './types'
 
 type ExtractedPage = {
     headerImage?: 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
@@ -12,6 +12,7 @@ type ExtractedPage = {
 type tokenisedInvoice = {
     store: 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
     tokens: any[]
+    sourceFile: File
     pageRange : [number, number]
 }
 
@@ -76,7 +77,8 @@ async function parsePages(sourceFile: File): Promise<ExtractedPage[]> {
         [841, 'Farrar & Tanner'],
         [318, 'Swiss'],
         [273, 'Multi-Tool'],
-        [180, 'Gerber']
+        [180, 'Gerber'],
+        [188, 'Buck']
     ])
 
     const buffer = await sourceFile.arrayBuffer()
@@ -149,23 +151,84 @@ function tokeniseInvoices(pageGroups: ExtractedPage[][]): tokenisedInvoice[] {
 
         return {
             store,
-            orderId: '',
             pageRange: [group[0].pageNumber, group[group.length - 1].pageNumber],
-            tokens: group.flatMap(page => page.items)
+            tokens: group.flatMap(page => page.items),
+            sourceFile: group[0].sourceFile
         }
     })
 }
 
 // TODO: Implement the parseInvoiceTokens function to convert tokenised invoices into Invoice objects. This will involve extracting relevant information from the tokens and populating the Invoice fields accordingly.
 function parseInvoiceTokens(tokenisedInvoices: tokenisedInvoice): Invoice {
-    return {
-        store: tokenisedInvoices.store,
-        orderId: '',
-        shipping: 'DPD',
-        items: [],
-        sourceFileDetails: {
-            sourceFileName: '',
-            inputFilePageRange: tokenisedInvoices.pageRange
-        }
+    const { tokens, store } = tokenisedInvoices
+
+    const invoiceConstruct: Partial<Invoice> = {}
+
+    invoiceConstruct.sourceFileDetails = {
+        sourceFileName: tokenisedInvoices.sourceFile.name,
+        inputFilePageRange: tokenisedInvoices.pageRange
     }
+
+    invoiceConstruct.store = store
+    invoiceConstruct.orderId = tokens[
+        tokens.findIndex(token => token.str === 'Order Number:') + 1
+    ].str
+
+    const [date, time] = tokens[
+        tokens.findIndex(token => token.str === 'Order Date:') + 1
+    ].str.split(' ')
+
+    invoiceConstruct.date = date
+    invoiceConstruct.time = time
+
+    invoiceConstruct.shipping = tokens[
+        tokens.findIndex(token => token.str === 'Delivery Method') + 1
+    ].str as Invoice['shipping']
+
+    // Items
+    const itemConstruct: Partial<Item> = {}
+
+    // SKU
+    let skuSearchIndex = tokens.findIndex(token => token.str === 'Tick') + 1
+    let sku: string = tokens[skuSearchIndex].str
+    const skuYValue = tokens[skuSearchIndex].transform[5]
+
+    while (tokens[skuSearchIndex + 1].transform[5] != skuYValue) {
+        sku = sku + tokens[skuSearchIndex + 1].str
+        skuSearchIndex += 1
+    }
+    itemConstruct.sku = sku
+    // NAME
+    let nameSearchIndex = skuSearchIndex + 1
+    let name: string = tokens[nameSearchIndex].str
+    const nameYValue = tokens[nameSearchIndex].transform[5]
+
+    while (tokens[nameSearchIndex + 1].transform[5] != nameYValue) {
+        name = name + tokens[nameSearchIndex + 1].str
+        nameSearchIndex += 1
+    }
+    itemConstruct.name = name
+    // Location
+    let locationSearchIndex = skuSearchIndex
+    while (tokens[locationSearchIndex].fontName != "g_d0_f2" 
+        || tokens[locationSearchIndex].str === 'Colour:'
+        || tokens[locationSearchIndex].str === 'Sheath:') locationSearchIndex += 1
+    let location: string = tokens[locationSearchIndex].str
+    const locationYValue = tokens[locationSearchIndex].transform[5]
+
+    while (tokens[locationSearchIndex + 1].transform[5] != locationYValue) {
+        location = location + tokens[locationSearchIndex + 1].str
+        locationSearchIndex += 1
+    }
+    itemConstruct.location = location
+    // Quantity
+    const quantityIndex = locationSearchIndex + 2
+    const quantiy = Number.parseInt(tokens[quantityIndex].str)
+    itemConstruct.quantity = quantiy
+    if (typeof quantiy != 'number') console.log('quantity parse warning')
+    //
+
+    invoiceConstruct.items = [itemConstruct as Item]
+
+    return invoiceConstruct as Invoice
 }

@@ -1,18 +1,21 @@
 export type Invoice = {
     store : 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
     orderId : string
+    date : string
+    time : string
     shipping : International | Domestic
     items : Item[]
     sourceFileDetails : SourceFileDetails
 }
 
 export type Item = {
+    sku : string
+    name : string
     location : string
     quantity : number
-    sku : string
+    personalisation? : PersonalisationDetails[]
     giftWrap? : 'red ribbon' | 'blue ribbon'
     giftCard : boolean
-    personalisation? : PersonalisationDetails[]
 }
 
 export type PersonalisationDetails = {
