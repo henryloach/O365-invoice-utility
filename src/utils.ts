@@ -11,9 +11,32 @@ type ExtractedPage = {
 
 type tokenisedInvoice = {
     store: 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
-    tokens: any[]
+    tokens: PositionedToken[]
     sourceFile: File
     pageRange : [number, number]
+}
+
+type PositionedToken = {
+    str: string
+    x: number
+    y: number
+    width: number
+    height: number
+    right: number
+}
+
+function positionToken(token: any): PositionedToken {
+    const x = token.transform[4]
+    const y = token.transform[5]
+
+    return {
+        str: token.str,
+        x,
+        y,
+        width: token.width,
+        height: token.height,
+        right: x + token.width
+    }
 }
 
 function groupInvoicePages(
@@ -152,25 +175,102 @@ function tokeniseInvoices(pageGroups: ExtractedPage[][]): tokenisedInvoice[] {
         return {
             store,
             pageRange: [group[0].pageNumber, group[group.length - 1].pageNumber],
-            tokens: group.flatMap(page => page.items),
+            tokens: group.flatMap(page => page.items.map(item => positionToken(item))),
             sourceFile: group[0].sourceFile
         }
     })
 }
 
 // TODO: Implement the parseInvoiceTokens function to convert tokenised invoices into Invoice objects. This will involve extracting relevant information from the tokens and populating the Invoice fields accordingly.
-function parseInvoiceTokens(tokenisedInvoices: tokenisedInvoice): Invoice {
-    const { tokens, store } = tokenisedInvoices
-
-    const invoiceConstruct: Partial<Invoice> = {}
-
-    invoiceConstruct.sourceFileDetails = {
-        sourceFileName: tokenisedInvoices.sourceFile.name,
-        inputFilePageRange: tokenisedInvoices.pageRange
+function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
+    const { tokens, store } = tokenisedInvoice
+    const sourceFileDetails = {
+        sourceFileName: tokenisedInvoice.sourceFile.name,
+        inputFilePageRange: tokenisedInvoice.pageRange
     }
 
+    const invoiceConstruct: Partial<Invoice> = {}
+    const {orderId, date, time, shipping} = parseNonItemDetails(tokens)
+
     invoiceConstruct.store = store
-    invoiceConstruct.orderId = tokens[
+    invoiceConstruct.orderId = orderId
+    invoiceConstruct.date = date
+    invoiceConstruct.time = time
+    invoiceConstruct.shipping = shipping
+    invoiceConstruct.sourceFileDetails = sourceFileDetails
+    invoiceConstruct.items = [] 
+
+    const headings = {
+        sku: tokens.find(tokens => tokens.str === 'SKU'),
+        name: tokens.find(tokens => tokens.str === 'Product'),
+        location: tokens.find(tokens => tokens.str === 'Location'),
+        packaging: tokens.find(tokens => tokens.str === 'Package In'),
+        quantity: tokens.find(tokens => tokens.str === 'QTY')
+    }
+
+    let searchIndex = tokens.findIndex(tokens => tokens.str === 'Tick')
+    searchIndex += 1
+
+    while (tokens[searchIndex]) {
+        const token = tokens[searchIndex].str
+        // Ignore for Now 
+        if (
+            token != 'Engraved'
+            && token != 'Gift wrap:'
+            && token != 'FREE GIFT:'  
+        ) {
+            const itemConstruct: Partial<Item> = {}
+        
+            const {sku, name, location, quantity, quantityIndex} = parseItemBasics(tokens, searchIndex, headings)
+        
+            itemConstruct.sku = sku
+            itemConstruct.name = name
+            itemConstruct.location = location
+            itemConstruct.quantity = quantity
+            
+            invoiceConstruct.items.push(itemConstruct as Item)
+            searchIndex = quantityIndex + 1
+        } else { 
+            const relativeQuantityIndex = tokens.slice(searchIndex).findIndex(
+                token => overlapsX(token, headings.quantity as PositionedToken)
+            )
+            searchIndex = searchIndex + relativeQuantityIndex + 1
+        }
+    }
+
+
+    return invoiceConstruct as Invoice
+}
+
+function parseItemBasics(tokens: PositionedToken[], index: number, headings: any) {
+    let sku = ''
+    while (overlapsX(tokens[index], headings.sku)) {
+        sku += tokens[index].str 
+        index += 1
+    }
+    let name = ''
+    while (overlapsX(tokens[index], headings.name)) {
+        name += tokens[index].str
+        index += 1
+    }
+    const location = tokens.slice(index).find(token => overlapsX(token, headings.location))?.str ?? ''
+    const packaging = tokens.slice(index).find(token => overlapsX(token, headings.packaging))?.str ?? ''
+    const relativeQuantityIndex = tokens.slice(index).findIndex(
+        token => overlapsX(token, headings.quantity)
+    )
+    const quantityIndex = index + relativeQuantityIndex
+    const quantity = Number.parseInt(tokens[quantityIndex]?.str) ?? ''
+
+    return {sku, name, location, packaging, quantity, quantityIndex}
+}
+
+function overlapsX(a: PositionedToken, b: PositionedToken): boolean {
+    return a.x < b.right && b.x < a.right
+}
+
+function parseNonItemDetails(tokens: PositionedToken[]) {
+
+    const orderId = tokens[
         tokens.findIndex(token => token.str === 'Order Number:') + 1
     ].str
 
@@ -178,57 +278,13 @@ function parseInvoiceTokens(tokenisedInvoices: tokenisedInvoice): Invoice {
         tokens.findIndex(token => token.str === 'Order Date:') + 1
     ].str.split(' ')
 
-    invoiceConstruct.date = date
-    invoiceConstruct.time = time
-
-    invoiceConstruct.shipping = tokens[
+    const shipping = tokens[
         tokens.findIndex(token => token.str === 'Delivery Method') + 1
     ].str as Invoice['shipping']
 
-    // Items
-    const itemConstruct: Partial<Item> = {}
+    return {orderId, date, time, shipping}
+}
 
-    // SKU
-    let skuSearchIndex = tokens.findIndex(token => token.str === 'Tick') + 1
-    let sku: string = tokens[skuSearchIndex].str
-    const skuYValue = tokens[skuSearchIndex].transform[5]
-
-    while (tokens[skuSearchIndex + 1].transform[5] != skuYValue) {
-        sku = sku + tokens[skuSearchIndex + 1].str
-        skuSearchIndex += 1
-    }
-    itemConstruct.sku = sku
-    // NAME
-    let nameSearchIndex = skuSearchIndex + 1
-    let name: string = tokens[nameSearchIndex].str
-    const nameYValue = tokens[nameSearchIndex].transform[5]
-
-    while (tokens[nameSearchIndex + 1].transform[5] != nameYValue) {
-        name = name + tokens[nameSearchIndex + 1].str
-        nameSearchIndex += 1
-    }
-    itemConstruct.name = name
-    // Location
-    let locationSearchIndex = skuSearchIndex
-    while (tokens[locationSearchIndex].fontName != "g_d0_f2" 
-        || tokens[locationSearchIndex].str === 'Colour:'
-        || tokens[locationSearchIndex].str === 'Sheath:') locationSearchIndex += 1
-    let location: string = tokens[locationSearchIndex].str
-    const locationYValue = tokens[locationSearchIndex].transform[5]
-
-    while (tokens[locationSearchIndex + 1].transform[5] != locationYValue) {
-        location = location + tokens[locationSearchIndex + 1].str
-        locationSearchIndex += 1
-    }
-    itemConstruct.location = location
-    // Quantity
-    const quantityIndex = locationSearchIndex + 2
-    const quantiy = Number.parseInt(tokens[quantityIndex].str)
-    itemConstruct.quantity = quantiy
-    if (typeof quantiy != 'number') console.log('quantity parse warning')
-    //
-
-    invoiceConstruct.items = [itemConstruct as Item]
-
-    return invoiceConstruct as Invoice
+function isPositiveInt(value: string): boolean {
+    return /^\d+$/.test(value) && Number(value) > 0
 }
