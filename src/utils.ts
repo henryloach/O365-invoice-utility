@@ -167,8 +167,8 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     invoiceConstruct.date = date
     invoiceConstruct.time = time
     invoiceConstruct.shipping = shipping
-    invoiceConstruct.sourceFileDetails = sourceFileDetails
     invoiceConstruct.items = [] 
+    invoiceConstruct.sourceFileDetails = sourceFileDetails
 
     const itemGroups = groupItemDetails(tokenGroups)
 
