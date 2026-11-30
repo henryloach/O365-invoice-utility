@@ -155,6 +155,7 @@ export async function parseInvoices(sourceFile: File): Promise<Invoice[]> {
     const pages = await parsePages(sourceFile)
     const invoiceGroups = groupInvoicePages(pages)
     const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
+
     // console.log('pages', pages)
     // console.log('invoiceGroups', invoiceGroups)
     // console.log('tokenisedInvoices', tokenisedInvoices)
@@ -188,9 +189,13 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
         sourceFileName: tokenisedInvoice.sourceFile.name,
         inputFilePageRange: tokenisedInvoice.pageRange
     }
-
+    
     const invoiceConstruct: Partial<Invoice> = {}
-    const {orderId, date, time, shipping} = parseNonItemDetails(tokens)
+    const headings = findHeadings(tokens)
+    const tokenGroups = groupTokens(tokens, headings)
+    console.log(tokenGroups)
+
+    const {orderId, date, time, shipping} = parseNonItemDetails(tokenGroups[0])
 
     invoiceConstruct.store = store
     invoiceConstruct.orderId = orderId
@@ -200,52 +205,46 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     invoiceConstruct.sourceFileDetails = sourceFileDetails
     invoiceConstruct.items = [] 
 
-    const headings = {
-        sku: tokens.find(tokens => tokens.str === 'SKU'),
-        name: tokens.find(tokens => tokens.str === 'Product'),
-        location: tokens.find(tokens => tokens.str === 'Location'),
-        packaging: tokens.find(tokens => tokens.str === 'Package In'),
-        quantity: tokens.find(tokens => tokens.str === 'QTY')
-    }
+    let itemConstruct: Partial<Item> = {}
 
-    let searchIndex = tokens.findIndex(tokens => tokens.str === 'Tick')
-    searchIndex += 1
-
-    while (tokens[searchIndex]) {
-        const token = tokens[searchIndex].str
+    for (const tokenGroup of tokenGroups.slice(1)) {
+        const tokenString = tokenGroup[0].str
         // Ignore for Now 
-        if (
-            token != 'Engraved'
-            && token != 'Embroidered'
-            && token != 'Embossed'
-            && token != 'Gift wrap:'
-            && token != 'Gift tag'
-            && token != 'Gift Card:'
-            && token != 'Gift card:'
-            && token != 'FREE GIFT:'  
-            && token != 'To:'
-        ) {
-            const itemConstruct: Partial<Item> = {}
-        
-            const {sku, name, location, quantity, quantityIndex} = parseItemBasics(tokens, searchIndex, headings)
-
-            itemConstruct.sku = sku
-            itemConstruct.name = name
-            itemConstruct.location = location
-            itemConstruct.quantity = quantity
-            
-            invoiceConstruct.items.push(itemConstruct as Item)
-            searchIndex = quantityIndex + 1
-        } else { 
-            searchIndex = indexOfNextQuantity(tokens, searchIndex, headings)
+        if ( tokenString === 'Engraved' || tokenString === 'Embroidered' ||  tokenString === 'Embossed') {
+            itemConstruct.personalisation = parsePersonalisationDetails(tokenGroup)
+            continue
         }
-    }
+        if ( tokenString === 'Gift wrap:') continue
+        // {
+        //     itemConstruct.giftWrap = parseGiftWrap(tokenGroup)
+        // }
+        if ( tokenString === 'Gift tag') continue
+        if ( tokenString === 'Gift card:') continue 
+        if ( tokenString === 'FREE GIFT:') continue
+        if ( tokenString === 'To:') continue
+        // && token != 'Gift tag'
+        // && token != 'Gift Card:'
+        // && token != 'Gift card:'
+        // && token != 'FREE GIFT:'  
+        // && token != 'To:'
+        
+        if (itemConstruct.hasOwnProperty('sku')) {
+            invoiceConstruct.items.push(itemConstruct as Item)
+            itemConstruct = {}
+        }
+        const {sku, name, location, quantity, quantityIndex} = parseItemBasics(tokenGroup, headings)
 
+        itemConstruct.sku = sku
+        itemConstruct.name = name
+        itemConstruct.location = location
+        itemConstruct.quantity = quantity
+    } 
 
     return invoiceConstruct as Invoice
 }
 
-function parseItemBasics(tokens: PositionedToken[], index: number, headings: any) {
+function parseItemBasics(tokens: PositionedToken[], headings: any) {
+    let index = 0
     let sku = ''
     while (overlapsX(tokens[index], headings.sku) || overlapsX(tokens[index], tokens[index - 1])) {
         sku += tokens[index].str 
@@ -295,8 +294,78 @@ function isPositiveInt(value: string): boolean {
 function indexOfNextQuantity(tokens: PositionedToken[], startIndex: number, headings: any) {
     for (let index = startIndex; index <= tokens.length; index++) {
         const token = tokens[index]
-        if (isPositiveInt(token.str) && overlapsX(token, headings.quantity)) return index
+        if (isTokenQuantity(token, headings)) return index
     }
     console.warn('Unreachable')
     return -1
+}
+
+function isTokenQuantity(token: PositionedToken, headings: any) {
+    if (isPositiveInt(token.str) && overlapsX(token, headings.quantity)) return true
+}
+
+function groupTokens(tokens: PositionedToken[], headings: any): PositionedToken[][] {
+    const groupedTokens = []
+    
+    const tickIndex = tokens.findIndex(token => token.str === 'Tick')
+    
+    const preItemTokens = tokens.slice(0, tickIndex + 1)
+    const itemTokens = tokens.slice(tickIndex + 1)
+    groupedTokens.push(preItemTokens)
+
+    let group = []
+    for (const token of itemTokens) {
+        group.push(token)
+        if (isTokenQuantity(token, headings)) {
+            groupedTokens.push(group)
+            group = []
+        }
+    }
+    if (group.length > 0) {
+        console.warn('Tokens remaining after final quantity:', group)
+    }
+    return groupedTokens
+}
+
+function findHeadings(tokens: PositionedToken[]) {
+    const headingNames = 
+        [
+        'SKU',
+        'Product',
+        'Location',
+        'Package In',
+        'QTY',
+        'Tick'
+        ]
+    for (let i = 0; i <= tokens.length - headingNames.length; i++) {
+        const window = tokens.slice(i, i + headingNames.length)
+
+        if (window.every((token, index) =>
+            token.str === headingNames[index]
+        )) {
+            return {
+                sku: window[0],
+                name: window[1],
+                location: window[2],
+                packaging: window[3],
+                quantity: window[4],
+                tick: window[5]
+            }
+        }
+    }
+
+    throw new Error('Could not find invoice column headings')
+}
+
+function parsePersonalisationDetails(tokens: PositionedToken[]): PersonalisationDetails[] {
+    return [{
+        type: 'engraving',
+        position : 'foo',
+        text: 'foo',
+        font : 'serif'
+    }]
+}
+
+function parseGiftWrap(tokens: PersonalisationDetails[]) {
+    return 'blue ribbon' // as Item<giftWrap> // ???
 }

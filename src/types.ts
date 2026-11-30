@@ -21,8 +21,8 @@ export type Item = {
 export type PersonalisationDetails = {
     type : 'engraving' | 'embossing' | 'printing'
     position : string
-    font : Font
     text : string
+    font : Font
 }
 
 export type Font = 'serif' | 'sans-serif' | 'script' | 'classic script' | 'handwritten' | 'italic'
