@@ -155,9 +155,9 @@ export async function parseInvoices(sourceFile: File): Promise<Invoice[]> {
     const pages = await parsePages(sourceFile)
     const invoiceGroups = groupInvoicePages(pages)
     const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
-    console.log('pages', pages)
-    console.log('invoiceGroups', invoiceGroups)
-    console.log('tokenisedInvoices', tokenisedInvoices)
+    // console.log('pages', pages)
+    // console.log('invoiceGroups', invoiceGroups)
+    // console.log('tokenisedInvoices', tokenisedInvoices)
     const invoices = tokenisedInvoices.map(parseInvoiceTokens)
     return invoices
 }
@@ -216,13 +216,19 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
         // Ignore for Now 
         if (
             token != 'Engraved'
+            && token != 'Embroidered'
+            && token != 'Embossed'
             && token != 'Gift wrap:'
+            && token != 'Gift tag'
+            && token != 'Gift Card:'
+            && token != 'Gift card:'
             && token != 'FREE GIFT:'  
+            && token != 'To:'
         ) {
             const itemConstruct: Partial<Item> = {}
         
             const {sku, name, location, quantity, quantityIndex} = parseItemBasics(tokens, searchIndex, headings)
-        
+
             itemConstruct.sku = sku
             itemConstruct.name = name
             itemConstruct.location = location
@@ -231,10 +237,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
             invoiceConstruct.items.push(itemConstruct as Item)
             searchIndex = quantityIndex + 1
         } else { 
-            const relativeQuantityIndex = tokens.slice(searchIndex).findIndex(
-                token => overlapsX(token, headings.quantity as PositionedToken)
-            )
-            searchIndex = searchIndex + relativeQuantityIndex + 1
+            searchIndex = indexOfNextQuantity(tokens, searchIndex, headings)
         }
     }
 
@@ -244,12 +247,12 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
 
 function parseItemBasics(tokens: PositionedToken[], index: number, headings: any) {
     let sku = ''
-    while (overlapsX(tokens[index], headings.sku)) {
+    while (overlapsX(tokens[index], headings.sku) || overlapsX(tokens[index], tokens[index - 1])) {
         sku += tokens[index].str 
         index += 1
     }
     let name = ''
-    while (overlapsX(tokens[index], headings.name)) {
+    while (overlapsX(tokens[index], headings.name) || overlapsX(tokens[index], tokens[index - 1])) {
         name += tokens[index].str
         index += 1
     }
@@ -286,5 +289,14 @@ function parseNonItemDetails(tokens: PositionedToken[]) {
 }
 
 function isPositiveInt(value: string): boolean {
-    return /^\d+$/.test(value) && Number(value) > 0
+    return /^[1-9]\d*$/.test(value)
+}
+
+function indexOfNextQuantity(tokens: PositionedToken[], startIndex: number, headings: any) {
+    for (let index = startIndex; index <= tokens.length; index++) {
+        const token = tokens[index]
+        if (isPositiveInt(token.str) && overlapsX(token, headings.quantity)) return index
+    }
+    console.warn('Unreachable')
+    return -1
 }
