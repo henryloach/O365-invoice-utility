@@ -2,6 +2,11 @@
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
 import { Invoice, Item, PersonalisationDetails } from './types'
 
+type TokenGroup = {
+    groupType: 'pre-item' | 'item' | 'personalisation' | 'gift wrap' | 'gift card' | 'gift tag' | 'free gift',
+    groupTokens: PositionedToken[]
+}
+
 type ExtractedPage = {
     headerImage?: 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
     sourceFile: File
@@ -55,40 +60,6 @@ function groupInvoicePages(
     }
 
     return invoiceGroups
-}
-
-function getInvoicePagesItems(invoicePages: ExtractedPage[][]): string[][] {
-    const pageItemList = []
-    for (const pages of invoicePages) {
-        const items = pages.flatMap(page => page.items)
-        pageItemList.push(items)
-    }
-    return pageItemList
-}
-
-function parsePersonalisation(
-    position: string,
-    message: string,
-    font: string
-): PersonalisationDetails[] {
-    const details: PersonalisationDetails[] = []
-
-    const parts = message.split(' || ')
-
-    for (const part of parts) {
-        const match = part.match(/^(.+?) Text : (.+)$/)
-
-        if (!match) continue
-
-        details.push({
-            type: 'engraving', // Assuming all personalisation is engraving for now
-            position: match[1],
-            font: font.toLowerCase() as PersonalisationDetails['font'],
-            text: match[2]
-        })
-    }
-
-    return details
 }
 
 async function parsePages(sourceFile: File): Promise<ExtractedPage[]> {
@@ -155,10 +126,6 @@ export async function parseInvoices(sourceFile: File): Promise<Invoice[]> {
     const pages = await parsePages(sourceFile)
     const invoiceGroups = groupInvoicePages(pages)
     const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
-
-    // console.log('pages', pages)
-    // console.log('invoiceGroups', invoiceGroups)
-    // console.log('tokenisedInvoices', tokenisedInvoices)
     const invoices = tokenisedInvoices.map(parseInvoiceTokens)
     return invoices
 }
@@ -193,9 +160,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     const invoiceConstruct: Partial<Invoice> = {}
     const headings = findHeadings(tokens)
     const tokenGroups = groupTokens(tokens, headings)
-    console.log(tokenGroups)
-
-    const {orderId, date, time, shipping} = parseNonItemDetails(tokenGroups[0])
+    const {orderId, date, time, shipping} = parseNonItemDetails(tokenGroups[0].groupTokens)
 
     invoiceConstruct.store = store
     invoiceConstruct.orderId = orderId
@@ -205,40 +170,34 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     invoiceConstruct.sourceFileDetails = sourceFileDetails
     invoiceConstruct.items = [] 
 
-    let itemConstruct: Partial<Item> = {}
+    const itemGroups = groupItemDetails(tokenGroups)
 
-    for (const tokenGroup of tokenGroups.slice(1)) {
-        const tokenString = tokenGroup[0].str
-        // Ignore for Now 
-        if ( tokenString === 'Engraved' || tokenString === 'Embroidered' ||  tokenString === 'Embossed') {
-            itemConstruct.personalisation = parsePersonalisationDetails(tokenGroup)
-            continue
+    
+    for (const itemGroup of itemGroups) {
+        let itemConstruct: Partial<Item> = {}
+        for (const tokenGroup of itemGroup) {
+            const { groupType, groupTokens } = tokenGroup
+            if (groupType === 'item') {
+                const { sku, name, location, quantity} = parseItemBasics(groupTokens, headings)
+                itemConstruct.sku = sku
+                itemConstruct.name = name
+                itemConstruct.location = location
+                itemConstruct.quantity = quantity
+            }
+            if (groupType === 'personalisation') {
+                itemConstruct.personalisation = parsePersonalisationDetails(groupTokens, headings)
+            }
+            if (groupType === 'gift wrap') {
+                itemConstruct.giftWrap = parseGiftWrap(groupTokens)
+            }
+            if (groupType === 'gift card') {
+                itemConstruct.giftCard = true
+            } else {
+                itemConstruct.giftCard = false
+            }
         }
-        if ( tokenString === 'Gift wrap:') continue
-        // {
-        //     itemConstruct.giftWrap = parseGiftWrap(tokenGroup)
-        // }
-        if ( tokenString === 'Gift tag') continue
-        if ( tokenString === 'Gift card:') continue 
-        if ( tokenString === 'FREE GIFT:') continue
-        if ( tokenString === 'To:') continue
-        // && token != 'Gift tag'
-        // && token != 'Gift Card:'
-        // && token != 'Gift card:'
-        // && token != 'FREE GIFT:'  
-        // && token != 'To:'
-        
-        if (itemConstruct.hasOwnProperty('sku')) {
-            invoiceConstruct.items.push(itemConstruct as Item)
-            itemConstruct = {}
-        }
-        const {sku, name, location, quantity, quantityIndex} = parseItemBasics(tokenGroup, headings)
-
-        itemConstruct.sku = sku
-        itemConstruct.name = name
-        itemConstruct.location = location
-        itemConstruct.quantity = quantity
-    } 
+        invoiceConstruct.items.push(itemConstruct as Item)
+    }
 
     return invoiceConstruct as Invoice
 }
@@ -257,13 +216,10 @@ function parseItemBasics(tokens: PositionedToken[], headings: any) {
     }
     const location = tokens.slice(index).find(token => overlapsX(token, headings.location))?.str ?? ''
     const packaging = tokens.slice(index).find(token => overlapsX(token, headings.packaging))?.str ?? ''
-    const relativeQuantityIndex = tokens.slice(index).findIndex(
-        token => overlapsX(token, headings.quantity)
-    )
-    const quantityIndex = index + relativeQuantityIndex
-    const quantity = Number.parseInt(tokens[quantityIndex]?.str) ?? ''
+    const quantityString = tokens.find(token => overlapsX(token, headings.quantity))?.str ?? ''
+    const quantity = Number.parseInt(quantityString) ?? ''
 
-    return {sku, name, location, packaging, quantity, quantityIndex}
+    return {sku, name, location, packaging, quantity}
 }
 
 function overlapsX(a: PositionedToken, b: PositionedToken): boolean {
@@ -291,40 +247,33 @@ function isPositiveInt(value: string): boolean {
     return /^[1-9]\d*$/.test(value)
 }
 
-function indexOfNextQuantity(tokens: PositionedToken[], startIndex: number, headings: any) {
-    for (let index = startIndex; index <= tokens.length; index++) {
-        const token = tokens[index]
-        if (isTokenQuantity(token, headings)) return index
-    }
-    console.warn('Unreachable')
-    return -1
+function isTokenQuantity(token: PositionedToken, headings: any): boolean {
+    return isPositiveInt(token.str) && overlapsX(token, headings.quantity)
 }
 
-function isTokenQuantity(token: PositionedToken, headings: any) {
-    if (isPositiveInt(token.str) && overlapsX(token, headings.quantity)) return true
-}
-
-function groupTokens(tokens: PositionedToken[], headings: any): PositionedToken[][] {
-    const groupedTokens = []
+function groupTokens(tokens: PositionedToken[], headings: any): TokenGroup[] {
+    const tokenGroups: TokenGroup[] = []
     
     const tickIndex = tokens.findIndex(token => token.str === 'Tick')
     
     const preItemTokens = tokens.slice(0, tickIndex + 1)
     const itemTokens = tokens.slice(tickIndex + 1)
-    groupedTokens.push(preItemTokens)
+    tokenGroups.push({groupType: 'pre-item', groupTokens: preItemTokens})
 
-    let group = []
+    
+    let groupTokens: PositionedToken[] = []
     for (const token of itemTokens) {
-        group.push(token)
+        groupTokens.push(token)
         if (isTokenQuantity(token, headings)) {
-            groupedTokens.push(group)
-            group = []
+            const groupType = getTokenGroupType(groupTokens)
+            tokenGroups.push({groupType, groupTokens})
+            groupTokens = []
         }
     }
-    if (group.length > 0) {
-        console.warn('Tokens remaining after final quantity:', group)
+    if (groupTokens.length > 0) {
+        console.warn('Tokens remaining after final quantity:', groupTokens)
     }
-    return groupedTokens
+    return tokenGroups
 }
 
 function findHeadings(tokens: PositionedToken[]) {
@@ -357,15 +306,155 @@ function findHeadings(tokens: PositionedToken[]) {
     throw new Error('Could not find invoice column headings')
 }
 
-function parsePersonalisationDetails(tokens: PositionedToken[]): PersonalisationDetails[] {
-    return [{
-        type: 'engraving',
-        position : 'foo',
-        text: 'foo',
-        font : 'serif'
-    }]
+function parsePersonalisationDetails(
+    tokens: PositionedToken[],
+    headings: any
+): PersonalisationDetails[] {
+    const type = getPersonalisationType(tokens[0])
+
+    if (!type) {
+        console.warn('Unknown personalisation type:', tokens)
+        return []
+    }
+
+    const messageLabelIndex = tokens.findIndex(
+        token => token.str === 'Message:'
+    )
+
+    if (messageLabelIndex === -1) {
+        console.warn('Missing Message label:', tokens)
+        return []
+    }
+
+    const fontLabelIndex = tokens.findIndex(
+        token => token.str === 'Font Type:'
+    )
+
+    const messageEndIndex = fontLabelIndex === -1
+        ? tokens.findIndex((token, index) =>
+            index > messageLabelIndex && isTokenQuantity(token, headings)
+        )
+        : fontLabelIndex
+
+    if (messageEndIndex === -1) {
+        console.warn('Could not find end of personalisation message:', tokens)
+        return []
+    }
+
+    const message = tokens
+        .slice(messageLabelIndex + 1, messageEndIndex)
+        .map(token => token.str)
+        .join(' ')
+
+    const font = fontLabelIndex === -1
+        ? 'serif' // Replace with the actual default font for embossing
+        : tokens[fontLabelIndex + 1]?.str.toLowerCase()
+
+    if (!message.trim() || !font) {
+        console.warn('Incomplete personalisation details:', tokens)
+        return []
+    }
+
+    return message.split(' || ').flatMap(part => {
+        const match = part.match(/^(.+?) Text : (.+)$/)
+
+        if (!match) {
+            console.warn('Could not parse personalisation message:', part)
+            return []
+        }
+
+        return [{
+            type,
+            position: match[1],
+            font: font as PersonalisationDetails['font'],
+            text: match[2]
+        }]
+    })
 }
 
-function parseGiftWrap(tokens: PersonalisationDetails[]) {
-    return 'blue ribbon' // as Item<giftWrap> // ???
+function parseGiftWrap(tokens: PositionedToken[]): Item['giftWrap'] {
+    if (tokens[1].str.toLowerCase().includes('blue ribbon')) return 'blue ribbon'
+    if (tokens[1].str.toLowerCase().includes('red ribbon')) return 'red ribbon'
+    console.warn('gift wrap parse error')
+}
+
+function getTokenGroupType(tokens: PositionedToken[]): TokenGroup['groupType'] {
+    if (tokens[0].str === 'Engraved') return 'personalisation'
+    if (tokens[0].str === 'Embossed') return 'personalisation'
+    if (tokens[0].str === 'Embroidered') return 'personalisation'
+    if (tokens[0].str === 'FREE GIFT:') return 'free gift'
+    if (tokens[0].str === 'Gift wrap:') return 'gift wrap'
+    if (tokens[0].str === 'Gift card:' && tokens[1].str === 'Plain Gift Tag') return 'gift tag'
+    if (tokens[0].str === 'Gift card:') return 'gift card'
+    if (tokens[0].str === 'To:') return 'gift tag'
+    return 'item'
+}
+
+function groupItemDetails(tokenGroups: TokenGroup[]): TokenGroup[][] {
+    const itemGroups: TokenGroup[][] = []
+
+    for (const group of tokenGroups) {
+        if (group.groupType === 'pre-item') continue
+
+        if (group.groupType === 'item') {
+            itemGroups.push([group])
+        } else {
+            const previousItemGroup = itemGroups[itemGroups.length - 1]
+
+            if (!previousItemGroup) {
+                console.warn('Found non-item group before first item:', group)
+                continue
+            }
+
+            previousItemGroup.push(group)
+        }
+    }
+
+    return itemGroups
+}
+
+function valueAfterLabel(
+    tokens: PositionedToken[],
+    label: string
+): string | undefined {
+    const index = tokens.findIndex(token => token.str === label)
+
+    if (index === -1 || index + 1 >= tokens.length) {
+        return undefined
+    }
+
+    return tokens[index + 1].str
+}
+
+function tokensBetweenLabels(
+    tokens: PositionedToken[],
+    startLabel: string,
+    endLabel: string
+): PositionedToken[] | undefined {
+    const startIndex = tokens.findIndex(token => token.str === startLabel)
+
+    if (startIndex === -1) return undefined
+
+    const endIndex = tokens.findIndex(
+        (token, index) => index > startIndex && token.str === endLabel
+    )
+
+    if (endIndex === -1) return undefined
+
+    return tokens.slice(startIndex + 1, endIndex)
+}
+
+function getPersonalisationType(
+    token: PositionedToken
+): PersonalisationDetails['type'] | undefined {
+    switch (token.str) {
+        case 'Engraved':
+            return 'engraving'
+        case 'Embossed':
+            return 'embossing'
+        case 'Embroidered':
+            return 'embroidery'
+        default:
+            return undefined
+    }
 }

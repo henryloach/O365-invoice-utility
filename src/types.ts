@@ -19,10 +19,10 @@ export type Item = {
 }
 
 export type PersonalisationDetails = {
-    type : 'engraving' | 'embossing' | 'printing'
+    type : 'engraving' | 'embossing' | 'printing' | 'embroidery'
     position : string
     text : string
-    font : Font
+    font? : Font
 }
 
 export type Font = 'serif' | 'sans-serif' | 'script' | 'classic script' | 'handwritten' | 'italic'
