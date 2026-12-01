@@ -1,6 +1,6 @@
 
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
-import { Invoice, Item, PersonalisationDetails } from './types'
+import { Collection, Domestic, International, Invoice, Item, PersonalisationDetails } from './types'
 
 type TokenGroup = {
     groupType: 'pre-item' | 'item' | 'personalisation' | 'gift wrap' | 'gift card' | 'gift tag' | 'free gift',
@@ -28,6 +28,17 @@ type PositionedToken = {
     width: number
     height: number
     right: number
+}
+
+const shippingMap: Record<string, International | Domestic | Collection> = {
+    'Trusted Courier - Express (1-3 days) Royal Mail 18+' : 'RM24',
+    'Trusted Courier - Standard (5-10 days) Royal Mail 18+' : 'RM48',
+    'Trusted Courier - Collect In-Store (Cheltenham)' : 'Collection',
+    'Trusted Courier - Next Day DPD (Order by 2pm)' : 'DPD',
+    'Trusted Courier - Standard Tracked' : 'Asendia',
+    'Trusted Courier - DHL Express Courier' : 'DHLExpress',
+    'Globale International Shipping - Standard Tracked' : 'Globale',
+    'Globale International Shipping - Standard' : 'Globale'
 }
 
 function positionToken(token: any): PositionedToken {
@@ -166,7 +177,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     invoiceConstruct.orderId = orderId
     invoiceConstruct.date = date
     invoiceConstruct.time = time
-    invoiceConstruct.shipping = shipping
+    invoiceConstruct.shipping = shippingMap[shipping]
     invoiceConstruct.items = [] 
     invoiceConstruct.sourceFileDetails = sourceFileDetails
 

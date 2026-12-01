@@ -1,6 +1,4 @@
-import { DispatchFunction, Model, UpdateFunction, ViewFunction } from "./model"
-
-export type GetModelFunction = () => Model
+import { DispatchFunction, GetModelFunction, Model, UpdateFunction, ViewFunction } from "./model"
 
 export const app = (
     model: Model,
@@ -18,4 +16,5 @@ export const app = (
     }
 
     viewInit(getModel, dispatch)
+    viewUpdate(getModel, dispatch)
 }

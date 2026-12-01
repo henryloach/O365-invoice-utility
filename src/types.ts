@@ -3,7 +3,7 @@ export type Invoice = {
     orderId : string
     date : string
     time : string
-    shipping : International | Domestic
+    shipping : International | Domestic | Collection
     items : Item[]
     sourceFileDetails : SourceFileDetails
 }
@@ -27,8 +27,9 @@ export type PersonalisationDetails = {
 
 export type Font = 'serif' | 'sans serif' | 'script' | 'classic script' | 'handwritten' | 'italic'
 
-export type International = 'Globale' | 'StandardTracked' | 'DHLExpress'
+export type International = 'Globale' | 'Asendia' | 'DHLExpress'
 export type Domestic = 'DPD' | 'RM48' | 'RM24'
+export type Collection = 'Collection'
 
 export type SourceFileDetails = {
     sourceFileName : string
