@@ -1,3 +1,4 @@
+import { GetModelFunction } from "./app"
 import { Invoice } from "./types"
 
 export type Model = {
@@ -13,6 +14,6 @@ export const initModel: Model = {
 export type Message =
     | { type: 'file loaded', file: File, invoices: Invoice[] }
 
-export type ViewFunction = (model: Model, dispatch: DispatchFunction) => void
+export type ViewFunction = (getModel: GetModelFunction, dispatch: DispatchFunction) => void
 export type UpdateFunction = (model: Model, message: Message) => Model
 export type DispatchFunction = (message: Message) => void

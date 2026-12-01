@@ -1,11 +1,21 @@
 import { DispatchFunction, Model, UpdateFunction, ViewFunction } from "./model"
 
-export const app = (model: Model, viewInit: ViewFunction, viewUpdate: ViewFunction, update: UpdateFunction, rootNode: HTMLElement) => {
+export type GetModelFunction = () => Model
+
+export const app = (
+    model: Model,
+    viewInit: ViewFunction,
+    viewUpdate: ViewFunction,
+    update: UpdateFunction,
+    rootNode: HTMLElement
+) => {
+
+    const getModel: GetModelFunction = () => model
 
     const dispatch: DispatchFunction = (message) => {
         model = update(model, message)
-        viewUpdate(model, dispatch)
+        viewUpdate(getModel, dispatch)
     }
-    
-    viewInit(model, dispatch)
+
+    viewInit(getModel, dispatch)
 }
