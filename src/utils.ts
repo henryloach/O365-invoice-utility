@@ -30,15 +30,17 @@ type PositionedToken = {
     right: number
 }
 
-const shippingMap: Record<string, International | Domestic | Collection> = {
-    'Trusted Courier - Express (1-3 days) Royal Mail 18+' : 'RM24',
-    'Trusted Courier - Standard (5-10 days) Royal Mail 18+' : 'RM48',
-    'Trusted Courier - Collect In-Store (Cheltenham)' : 'Collection',
-    'Trusted Courier - Next Day DPD (Order by 2pm)' : 'DPD',
-    'Trusted Courier - Standard Tracked' : 'Asendia',
-    'Trusted Courier - DHL Express Courier' : 'DHLExpress',
-    'Globale International Shipping - Standard Tracked' : 'Globale',
-    'Globale International Shipping - Standard' : 'Globale'
+function parseShippingMethod(shippingString: string): International | Domestic | Collection {
+    if (shippingString.includes('Standard (5-10 days) Royal Mail')) return 'RM48'
+    if (shippingString.includes('Express (1-3 days) Royal Mail')) return 'RM24'
+    if (shippingString.includes('Next Day DPD')) return 'DPD'
+    if (shippingString.includes('Globale International Shipping')) return 'Globale'
+    if (shippingString.includes('DHL Express Courier')) return 'DHLExpress'
+    if (shippingString.includes('Standard Tracked')) return 'Asendia'
+    if (shippingString.includes('Collect In-Store')) return 'Collection'
+
+    console.warn('Unknown shipping method:', shippingString)
+    return 'Unknown' as International | Domestic | Collection
 }
 
 function positionToken(token: any): PositionedToken {
@@ -177,7 +179,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     invoiceConstruct.orderId = orderId
     invoiceConstruct.date = date
     invoiceConstruct.time = time
-    invoiceConstruct.shipping = shippingMap[shipping]
+    invoiceConstruct.shipping = parseShippingMethod(shipping)
     invoiceConstruct.items = [] 
     invoiceConstruct.sourceFileDetails = sourceFileDetails
 
@@ -210,7 +212,28 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
         invoiceConstruct.items.push(itemConstruct as Item)
     }
 
+    if (!validateInvoice(invoiceConstruct as Invoice)) {
+        console.warn('Invalid invoice structure:', invoiceConstruct)
+    }    
     return invoiceConstruct as Invoice
+}
+
+function validateInvoice(invoice: Invoice): boolean {
+    if (!invoice.store || !invoice.orderId || !invoice.date || !invoice.time || !invoice.shipping || !invoice.items || !invoice.sourceFileDetails) {
+        return false
+    }
+
+    if (!Array.isArray(invoice.items) || invoice.items.length === 0) {
+        return false
+    }
+
+    for (const item of invoice.items) {
+        if (!item.sku || !item.hasOwnProperty('name') || !item.location || typeof item.quantity !== 'number') {
+            return false
+        }
+    }
+
+    return true
 }
 
 function parseItemBasics(tokens: PositionedToken[], headings: any) {
