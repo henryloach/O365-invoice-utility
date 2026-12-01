@@ -447,37 +447,6 @@ function groupItemDetails(tokenGroups: TokenGroup[]): TokenGroup[][] {
     return itemGroups
 }
 
-function valueAfterLabel(
-    tokens: PositionedToken[],
-    label: string
-): string | undefined {
-    const index = tokens.findIndex(token => token.str === label)
-
-    if (index === -1 || index + 1 >= tokens.length) {
-        return undefined
-    }
-
-    return tokens[index + 1].str
-}
-
-function tokensBetweenLabels(
-    tokens: PositionedToken[],
-    startLabel: string,
-    endLabel: string
-): PositionedToken[] | undefined {
-    const startIndex = tokens.findIndex(token => token.str === startLabel)
-
-    if (startIndex === -1) return undefined
-
-    const endIndex = tokens.findIndex(
-        (token, index) => index > startIndex && token.str === endLabel
-    )
-
-    if (endIndex === -1) return undefined
-
-    return tokens.slice(startIndex + 1, endIndex)
-}
-
 function getPersonalisationType(
     token: PositionedToken
 ): PersonalisationDetails['type'] | undefined {
