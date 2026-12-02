@@ -10,7 +10,16 @@ export type Model = {
 export const initModel: Model = {
     invoiceList : [],
     loadedFiles : [],
-    sortOrder : ['shippingGroup', 'warehouse',]
+    sortOrder : [
+        'shippingGroup',
+        'warehouse',
+        'store',
+        'floor',
+        'giftOptions',
+        'personalisation',
+        'shipping',
+        'location',
+        'sku']
 }
 
 export type Message =

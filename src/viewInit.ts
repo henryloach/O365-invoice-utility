@@ -29,15 +29,4 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
         pdfPicker.value = ''
     })
-
-    const swapButton = document.getElementById('swapSortButton')!
-
-    swapButton.addEventListener('click', () => {
-        const model = getModel()
-
-        dispatch({
-            type: 'sort order changed',
-            sortOrder: [...model.sortOrder.reverse()]
-        })
-    })
 }
