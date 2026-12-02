@@ -14,5 +14,10 @@ export const update: UpdateFunction = (model, message) => {
                     message.file
                 ]
             }
+        case 'sort order changed':
+            return {
+                ...model,
+                sortOrder: message.sortOrder
+            }
     }
 }
