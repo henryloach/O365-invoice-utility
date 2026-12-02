@@ -20,6 +20,7 @@
     "webpack-dev-server": "^6.1.0"
   },
   "dependencies": {
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438"
   }
 }

@@ -52,9 +52,9 @@ type Floor = 'Downstairs' | 'Upstairs' | 'Mixed' | 'Unknown'
 
 const floorRank: Record<Floor, number> = {
     Unknown: 0,
-    Downstairs: 1,
-    Upstairs: 2,
-    Mixed: 3,
+    Mixed: 1,
+    Downstairs: 2,
+    Upstairs: 3,
 }
 
 const getWarehouse = (invoice: Invoice): Warehouse => {

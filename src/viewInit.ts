@@ -1,5 +1,7 @@
 import { ViewFunction } from "./model"
 import { parseInvoices } from "./utils"
+import { createPrintPdf } from './createPrintPdf'
+import { sortInvoices } from './sorting'
 
 export const viewInit: ViewFunction = (getModel, dispatch) => {
 
@@ -28,5 +30,41 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
         }
 
         pdfPicker.value = ''
+    })
+
+    ///
+
+
+    const printButton = document.getElementById('printButton')!
+
+    printButton.addEventListener('click', async () => {
+        const model = getModel()
+
+        // Open a tab immediately to avoid popup blockers.
+        const printWindow = window.open('', '_blank')
+
+        if (!printWindow) {
+            alert('Please allow popups to print invoices.')
+            return
+        }
+
+        try {
+            const sortedInvoices = sortInvoices(
+                model.invoiceList,
+                model.sortOrder
+            )
+
+            const blob = await createPrintPdf(
+                sortedInvoices,
+                model.loadedFiles
+            )
+
+            const url = URL.createObjectURL(blob)
+            printWindow.location.href = url
+
+        } catch (error) {
+            printWindow.close()
+            console.error('Could not create print PDF:', error)
+        }
     })
 }
