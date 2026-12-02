@@ -244,11 +244,17 @@ function parseItemBasics(tokens: PositionedToken[], headings: any) {
         index += 1
     }
     let name = ''
-    while (overlapsX(tokens[index], headings.name) || overlapsX(tokens[index], tokens[index - 1])) {
+    while (!overlapsX(tokens[index], headings.location)) {
         name += tokens[index].str
         index += 1
     }
-    const location = tokens.slice(index).find(token => overlapsX(token, headings.location))?.str ?? ''
+    const locationStartIndex = tokens.findIndex(token => overlapsX(token, headings.location))
+    let location = ''
+    index = locationStartIndex
+    while (overlapsX(tokens[index], headings.location) || overlapsX(tokens[index], tokens[index - 1])) {
+        location += tokens[index].str
+        index += 1
+    }
     const packaging = tokens.slice(index).find(token => overlapsX(token, headings.packaging))?.str ?? ''
     const quantityString = tokens.find(token => overlapsX(token, headings.quantity))?.str ?? ''
     const quantity = Number.parseInt(quantityString) ?? ''

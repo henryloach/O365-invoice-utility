@@ -48,7 +48,7 @@ const renderSortOrder = (
                 })
             })
 
-            item.append(label, upButton, downButton)
+            item.append(upButton, downButton, label)
             list.append(item)
         })
     }
