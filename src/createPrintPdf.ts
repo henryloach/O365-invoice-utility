@@ -5,11 +5,16 @@ export const createPrintPdf = async (
     invoices: Invoice[],
     files: File[]
 ): Promise<Blob> => {
+    const totalInputSize = files.reduce((total, file) => total + file.size, 0)
+
+    console.log(`Original PDFs total size: ${(totalInputSize / 1024 / 1024).toFixed(2)} MB`)
+
+    console.time('Total PDF generation')
 
     const outputPdf = await PDFDocument.create()
-
-    // Cache loaded source PDFs so we don't repeatedly load them.
     const sourcePdfs = new Map<string, PDFDocument>()
+
+    console.time('Copying invoice pages')
 
     for (const invoice of invoices) {
         const {
@@ -26,7 +31,10 @@ export const createPrintPdf = async (
                 throw new Error(`Could not find source PDF: ${sourceFileName}`)
             }
 
+            console.time(`Loading ${sourceFileName}`)
             sourcePdf = await PDFDocument.load(await file.arrayBuffer())
+            console.timeEnd(`Loading ${sourceFileName}`)
+
             sourcePdfs.set(sourceFileName, sourcePdf)
         }
 
@@ -44,7 +52,15 @@ export const createPrintPdf = async (
         copiedPages.forEach(page => outputPdf.addPage(page))
     }
 
+    console.timeEnd('Copying invoice pages')
+
+    console.time('Saving output PDF')
+
     const pdfBytes = await outputPdf.save()
+    console.log(`Generated PDF size: ${(pdfBytes.byteLength / 1024 / 1024).toFixed(2)} MB`)
+
+    console.timeEnd('Saving output PDF')
+    console.timeEnd('Total PDF generation')
 
     return new Blob([pdfBytes as BlobPart], {
         type: 'application/pdf'

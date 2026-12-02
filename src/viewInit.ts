@@ -42,11 +42,20 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
         // Open a tab immediately to avoid popup blockers.
         const printWindow = window.open('', '_blank')
-
+        
         if (!printWindow) {
             alert('Please allow popups to print invoices.')
             return
         }
+
+        printWindow.document.write(`
+            <html>
+                <body style="font-family: sans-serif; padding: 30px">
+                    <h2>Preparing invoices...</h2>
+                    <p>Please wait while your print document is generated.</p>
+                </body>
+            </html>
+        `)
 
         try {
             const sortedInvoices = sortInvoices(
