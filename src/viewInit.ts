@@ -2,6 +2,7 @@ import { ViewFunction } from "./model"
 import { parseInvoices } from "./utils"
 import { createPrintPdf } from './createPrintPdf'
 import { sortInvoices } from './sorting'
+import { generateBrassPlateJSON } from './brassPlates'
 
 export const viewInit: ViewFunction = (getModel, dispatch) => {
 
@@ -75,5 +76,28 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
             printWindow.close()
             console.error('Could not create print PDF:', error)
         }
+    })
+
+    const brassPlateButton = document.getElementById('brassPlateButton')!
+
+    brassPlateButton.addEventListener('click', () => {
+        console.log('Generating Brass Plate JSON...')
+        const model = getModel()
+
+        const brassPlateJSON = generateBrassPlateJSON(model.invoiceList)
+
+        const jsonBlob = new Blob([brassPlateJSON], {
+            type: 'application/json'
+        })
+
+        const url = URL.createObjectURL(jsonBlob)
+
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = 'BrassPlateList.json'
+
+        anchor.click()
+
+        URL.revokeObjectURL(url)
     })
 }
