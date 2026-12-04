@@ -3,6 +3,7 @@ import { parseInvoices } from "./utils"
 import { createPrintPdf } from './createPrintPdf'
 import { sortInvoices } from './sorting'
 import { generateBrassPlateJSON } from './brassPlates'
+import { generateSummary } from "./summary"
 
 export const viewInit: ViewFunction = (getModel, dispatch) => {
 
@@ -99,5 +100,12 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
         anchor.click()
 
         URL.revokeObjectURL(url)
+    })
+
+    const summaryButton = document.getElementById('summaryButton')!
+
+    summaryButton.addEventListener('click', () => {
+        const model = getModel()
+        console.log(generateSummary(model.invoiceList))
     })
 }
