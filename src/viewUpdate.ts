@@ -53,10 +53,25 @@ const renderSortOrder = (
         })
     }
 
+const renderLoadedFileList = (loadedFileList: File[]) => {
+    const list = document.getElementById('loadedFileList')!
+
+    list.replaceChildren()
+
+    loadedFileList.forEach(file => {
+        const item = document.createElement('li')
+        const fileName = file.name
+        item.append(fileName)
+        list.append(item)
+    })
+}
+
 export const viewUpdate: ViewFunction = (getModel, dispatch) => {
     const model = getModel()
 
+    renderLoadedFileList(model.loadedFiles)
     renderSortOrder(model.sortOrder, dispatch)
+    renderLoadedFileList(model.loadedFiles)
 
     const pre = document.getElementById('pre')!
 
