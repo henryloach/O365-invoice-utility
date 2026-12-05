@@ -42,7 +42,13 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
             const oneHour = 60 * 60 * 1000
 
             if (latest - earliest > oneHour) {
-                console.warn('file dateStamp warning')
+                dispatch({
+                    type: 'warning added',
+                    warning: {
+                        type: 'file date range',
+                        message: 'Loaded file timestamps span more than one hour.'
+                    }
+                })
             }
 
             console.log(`Processing: ${file.name}`)
@@ -79,7 +85,7 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
             <html>
                 <body style="font-family: sans-serif; padding: 30px">
                     <h2>Preparing invoices...</h2>
-                    <p>Please wait while your print document is generated.</p>
+                    <p>Please wait.</p>
                 </body>
             </html>
         `)

@@ -19,5 +19,19 @@ export const update: UpdateFunction = (model, message) => {
                 ...model,
                 sortOrder: message.sortOrder
             }
+        case 'warning added':
+            if (model.warnings.some(warning => {
+                return warning.type === message.warning.type && 
+                    warning.message === message.warning.message
+            })) {
+                return model
+            }
+            return {
+                ...model,
+                warnings: [
+                    ...model.warnings, 
+                    message.warning
+                ]
+            }
     }
 }

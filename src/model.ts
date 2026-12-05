@@ -1,15 +1,11 @@
-import { Invoice } from "./types"
+import { Invoice, LoadedFile, Warning } from "./types"
 import { SortProperty } from "./sorting"
-
-export type LoadedFile = {
-    file: File
-    hash: string
-}
 
 export type Model = {
     invoiceList : Invoice[]
     loadedFiles : LoadedFile[]
     sortOrder : SortProperty[]
+    warnings : Warning[]
 }
 
 export const initModel: Model = {
@@ -24,12 +20,14 @@ export const initModel: Model = {
         'personalisation',
         'shipping',
         'location',
-        'sku']
+        'sku'],
+    warnings : []
 }
 
 export type Message =
     | { type: 'file loaded', file: LoadedFile, invoices: Invoice[] }
     | { type: 'sort order changed', sortOrder: SortProperty[] }
+    | { type: 'warning added', warning: Warning }
 
 export type ViewFunction = (getModel: GetModelFunction, dispatch: DispatchFunction) => void
 export type UpdateFunction = (model: Model, message: Message) => Model

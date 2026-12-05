@@ -25,6 +25,16 @@ export type PersonalisationDetails = {
     font? : Font
 }
 
+export type Warning = {
+    type: 'duplicate file' | 'file date range'
+    message: string
+}
+
+export type LoadedFile = {
+    file: File
+    hash: string
+}
+
 export type Font = 'serif' | 'sans serif' | 'script' | 'classic script' | 'handwritten' | 'italic'
 
 export type International = 'Globale' | 'Asendia' | 'DHLExpress'
