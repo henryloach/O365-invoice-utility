@@ -63,7 +63,11 @@ function groupInvoicePages(
     const invoiceGroups: ExtractedPage[][] = []
 
     for (const page of pages) {
-        if (page.items[0].str === 'Delivery Address') {
+        if (page.items.length === 0) {
+            console.warn('Skipping blank page:', page.pageNumber)
+            continue
+        }
+        if (page.items[0]?.str === 'Delivery Address') {
             invoiceGroups.push([page])
         } else if (invoiceGroups.length > 0) {
             invoiceGroups[invoiceGroups.length - 1].push(page)
@@ -162,7 +166,6 @@ function tokeniseInvoices(pageGroups: ExtractedPage[][]): tokenisedInvoice[] {
     })
 }
 
-// TODO: Implement the parseInvoiceTokens function to convert tokenised invoices into Invoice objects. This will involve extracting relevant information from the tokens and populating the Invoice fields accordingly.
 function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     const { tokens, store } = tokenisedInvoice
     const sourceFileDetails = {

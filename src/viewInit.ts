@@ -5,6 +5,15 @@ import { sortInvoices } from './sorting'
 import { generateBrassPlateJSON } from './brassPlates'
 import { generateSummary } from "./summary"
 
+const getFileHash = async (file: File): Promise<string> => {
+    const contents = await file.arrayBuffer()
+    const hash = await crypto.subtle.digest('SHA-256', contents)
+
+    return Array.from(new Uint8Array(hash))
+        .map(byte => byte.toString(16).padStart(2, '0'))
+        .join('')
+}
+
 export const viewInit: ViewFunction = (getModel, dispatch) => {
 
     const pdfPicker = document.getElementById('pdfPicker') as HTMLInputElement
@@ -15,9 +24,25 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
         for (const file of files) {
             const model = getModel()
 
-            if (model.loadedFiles.some(loadedFile => loadedFile.name === file.name)) {
+            const hash = await getFileHash(file)
+
+            if (model.loadedFiles.some(loadedFile => loadedFile.hash === hash)) {
                 console.log(`${file.name} has already been loaded`)
                 continue
+            }
+
+            const timestamps = [
+                ...model.loadedFiles.map(loadedFile => loadedFile.file.lastModified),
+                file.lastModified
+            ]
+
+            const earliest = Math.min(...timestamps)
+            const latest = Math.max(...timestamps)
+
+            const oneHour = 60 * 60 * 1000
+
+            if (latest - earliest > oneHour) {
+                console.warn('file dateStamp warning')
             }
 
             console.log(`Processing: ${file.name}`)
@@ -26,7 +51,7 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
             dispatch({
                 type: 'file loaded',
-                file,
+                file: {file, hash},
                 invoices
             })
         }
@@ -67,7 +92,7 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
             const blob = await createPrintPdf(
                 sortedInvoices,
-                model.loadedFiles
+                model.loadedFiles.map(loadedFile => loadedFile.file)
             )
 
             const url = URL.createObjectURL(blob)

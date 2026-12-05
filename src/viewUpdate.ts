@@ -1,4 +1,4 @@
-import { DispatchFunction, ViewFunction } from "./model"
+import { DispatchFunction, ViewFunction, LoadedFile } from "./model"
 import { moveSortProperty, sortInvoices, SortProperty } from "./sorting"
 
 const sortPropertyNames: Record<SortProperty, string> = {
@@ -53,14 +53,14 @@ const renderSortOrder = (
         })
     }
 
-const renderLoadedFileList = (loadedFileList: File[]) => {
+const renderLoadedFileList = (loadedFileList: LoadedFile[]) => {
     const list = document.getElementById('loadedFileList')!
 
     list.replaceChildren()
 
-    loadedFileList.forEach(file => {
+    loadedFileList.forEach(loadedFile => {
         const item = document.createElement('li')
-        const fileName = file.name
+        const fileName = loadedFile.file.name
         item.append(fileName)
         list.append(item)
     })
