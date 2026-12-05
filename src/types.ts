@@ -26,7 +26,7 @@ export type PersonalisationDetails = {
 }
 
 export type Warning = {
-    type: 'duplicate file' | 'file date range'
+    type: 'duplicate file' | 'file date range' | 'personalisation parse'
     message: string
 }
 

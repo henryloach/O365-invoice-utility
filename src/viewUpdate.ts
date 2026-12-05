@@ -72,11 +72,15 @@ const renderWarningsList = (warningsList: Warning[]) => {
 
     list.replaceChildren()
 
+    if ( warningsList.length == 0 ) {
+        list.append('No Warnings')
+    }
+
     warningsList.forEach(warning => {
         const item = document.createElement('li')
         const warningType = warning.type
         const warningMessge = warning.message
-        item.append(warning.type, warning.message)
+        item.append(`Warning Type: ${warningType} - Message: ${warningMessge}`)
         list.append(item)
     })
 }

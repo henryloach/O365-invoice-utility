@@ -53,7 +53,12 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
             console.log(`Processing: ${file.name}`)
 
-            const invoices = await parseInvoices(file)
+            const invoices = await parseInvoices(file, warning => {
+                dispatch({
+                    type: 'warning added',
+                    warning
+                })
+            })
 
             dispatch({
                 type: 'file loaded',
