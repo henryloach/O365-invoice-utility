@@ -1,22 +1,20 @@
 import { Invoice } from './types'
+import { filterCollections, filterInternationals, filterGiftWrap, filterDPD } from './filters'
 
 const countCollections = (invoices: Invoice[]) => {
-    return invoices.filter(invoice => invoice.shipping === 'Collection').length
+    return filterCollections(invoices).length
 }
 
 const countInternationals = (invoices: Invoice[]) => {
-    return invoices.filter(invoice => invoice.shipping === 'Globale' 
-        || invoice.shipping === 'Asendia'
-        || invoice.shipping === 'DHLExpress'
-    ).length
+    return filterInternationals.length
 }
 
 const countGiftWrap = (invoices: Invoice[]) => {
-    return invoices.filter(invoice => invoice.items.some(item => item.giftWrap)).length
+    return filterGiftWrap.length
 }
 
 const countDPD = (invoices: Invoice[]) => {
-    return invoices.filter(invoice => invoice.shipping === 'DPD').length
+    return filterDPD(invoices).length
 }
 
 const countOrders = (invoices: Invoice[]) => invoices.length
