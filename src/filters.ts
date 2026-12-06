@@ -1,4 +1,4 @@
-import { Invoice } from "./types"
+import { Invoice, Item } from "./types"
 
 export const filterCollections = (invoices: Invoice[]) => {
     return invoices.filter(invoice => invoice.shipping === 'Collection')
@@ -17,4 +17,12 @@ export const filterGiftWrap = (invoices: Invoice[]) => {
 
 export const filterDPD = (invoices: Invoice[]) => {
     return invoices.filter(invoice => invoice.shipping === 'DPD')
+}
+
+export const filterByStore = (invoices: Invoice[], store: Invoice['store']) => {
+    return invoices.filter(invoice => invoice.store === store )
+}
+
+export const filterItemsByWarehouse = (items: Item[], warehouse: 'W1' | 'W2') => { 
+    return items.filter(item => item.location.startsWith(warehouse))
 }

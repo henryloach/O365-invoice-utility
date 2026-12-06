@@ -5,6 +5,8 @@ import { sortInvoices } from './sorting'
 import { generateBrassPlateJSON } from './brassPlates'
 import { generateSummary } from "./summary"
 import { LoadedFile } from "./types"
+import { generateExtracts } from "./extracts"
+import { downloadTextFile, formatExtracts } from "./formatExtract"
 
 const getFileHash = async (file: File): Promise<string> => {
     const contents = await file.arrayBuffer()
@@ -147,5 +149,15 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
     summaryButton.addEventListener('click', () => {
         const model = getModel()
         console.log(generateSummary(model.invoiceList))
+    })
+
+    const extractorButtor = document.getElementById('extractorButton')!
+
+    extractorButtor.addEventListener('click', () => {
+        const model = getModel()
+        const extracts = generateExtracts(model.invoiceList)
+        const formattedText = formatExtracts(extracts)
+
+        downloadTextFile(formattedText, 'extracts.txt')
     })
 }

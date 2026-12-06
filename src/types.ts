@@ -45,3 +45,16 @@ export type SourceFileDetails = {
     sourceFile: LoadedFile
     inputFilePageRange: [number, number]
 }
+
+export type Warehouse = 'W1' | 'W2'
+
+export type PersonalisationLists = {
+    engravings: string[]
+    prints: string[]
+    embroideries: string[]
+    embossings: string[]
+}
+
+export type Extracts = Partial<
+    Record<Warehouse, Partial<Record<Invoice['store'], PersonalisationLists>>>
+>
