@@ -193,13 +193,12 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: Warni
 
     const itemGroups = groupItemDetails(tokenGroups)
 
-    
     for (const itemGroup of itemGroups) {
         let itemConstruct: Partial<Item> = {}
         for (const tokenGroup of itemGroup) {
             const { groupType, groupTokens } = tokenGroup
             if (groupType === 'item') {
-                const { sku, name, location, quantity} = parseItemBasics(groupTokens, headings)
+                const { sku, name, location, quantity } = parseItemBasics(groupTokens, headings)
                 itemConstruct.sku = sku
                 itemConstruct.name = name
                 itemConstruct.location = location
@@ -217,7 +216,9 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: Warni
                 itemConstruct.giftCard = false
             }
         }
-        invoiceConstruct.items.push(itemConstruct as Item)
+        const item = itemConstruct as Item
+        identifyPrinting(item)
+        invoiceConstruct.items.push(item)
     }
 
     if (!validateInvoice(invoiceConstruct as Invoice)) {
@@ -413,8 +414,8 @@ function parsePersonalisationDetails(
                 type: 'personalisation parse',
                 message: `Could not parse personalisation message for order ${orderId}`
             })
-        return []
-}
+            return []
+        }
 
         return [{
             type,
@@ -478,5 +479,14 @@ function getPersonalisationType(
             return 'embroidery'
         default:
             return undefined
+    }
+}
+
+function identifyPrinting(item: Item) {
+    if (!item.name.toLowerCase().includes('victorinox')) return false
+    if (item.name.toLowerCase().includes(' wood ')) return false
+    if (!item.personalisation) return false
+    for (const personalisation of item.personalisation) {
+        if (personalisation.position.toLowerCase().includes('handle')) personalisation.type = 'printing'
     }
 }
