@@ -484,11 +484,14 @@ function getPersonalisationType(
 }
 
 function identifyPrinting(item: Item) {
-    const nameAndSku = `${item.name} ${item.sku}`.toLocaleLowerCase()
-    if (!nameAndSku.includes('victorinox')) return false
-    if (nameAndSku.includes(' wood ')) return false
-    if (nameAndSku.includes('alox')) return false
-    if (!item.personalisation) return false
+    const nameAndSku = `${item.name} ${item.sku}`.toLocaleLowerCase() // for malformed SKUs
+    if (!nameAndSku.includes('victorinox')) return
+    if (nameAndSku.includes(' wood ')) return
+    if (nameAndSku.includes('alox')) return
+    if (nameAndSku.includes('silvertech')) return
+    if (nameAndSku.includes('swiss tool')) return
+    if (nameAndSku.includes('swisstool')) return
+    if (!item.personalisation) return
     for (const personalisation of item.personalisation) {
         if (
             personalisation.position.toLowerCase().includes('handle')
