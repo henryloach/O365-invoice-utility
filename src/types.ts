@@ -26,7 +26,7 @@ export type PersonalisationDetails = {
 }
 
 export type Warning = {
-    type: 'duplicate file' | 'file date range' | 'personalisation parse'
+    type: 'duplicate file' | 'file date range' | 'personalisation parse' | 'malformed SKU'
     message: string
 }
 
@@ -42,6 +42,6 @@ export type Domestic = 'DPD' | 'RM48' | 'RM24'
 export type Collection = 'Collection'
 
 export type SourceFileDetails = {
-    sourceFileName : string
-    inputFilePageRange : [number, number]
+    sourceFile: LoadedFile
+    inputFilePageRange: [number, number]
 }

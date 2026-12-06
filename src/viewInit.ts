@@ -4,6 +4,7 @@ import { createPrintPdf } from './createPrintPdf'
 import { sortInvoices } from './sorting'
 import { generateBrassPlateJSON } from './brassPlates'
 import { generateSummary } from "./summary"
+import { LoadedFile } from "./types"
 
 const getFileHash = async (file: File): Promise<string> => {
     const contents = await file.arrayBuffer()
@@ -24,9 +25,12 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
         for (const file of files) {
             const model = getModel()
 
-            const hash = await getFileHash(file)
+            const newLoadedFile: LoadedFile = {
+                file,
+                hash: await getFileHash(file)
+            }
 
-            if (model.loadedFiles.some(loadedFile => loadedFile.hash === hash)) {
+            if (model.loadedFiles.some(loadedFile => loadedFile.hash === newLoadedFile.hash)) {
                 console.log(`${file.name} has already been loaded`)
                 continue
             }
@@ -53,7 +57,7 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
             console.log(`Processing: ${file.name}`)
 
-            const invoices = await parseInvoices(file, warning => {
+            const invoices = await parseInvoices(newLoadedFile, warning => {
                 dispatch({
                     type: 'warning added',
                     warning
@@ -62,7 +66,7 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
             dispatch({
                 type: 'file loaded',
-                file: {file, hash},
+                file: newLoadedFile,
                 invoices
             })
         }

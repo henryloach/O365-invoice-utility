@@ -18,9 +18,11 @@ export const createPrintPdf = async (
 
     for (const invoice of invoices) {
         const {
-            sourceFileName,
+            sourceFile,
             inputFilePageRange: [startPage, endPage]
         } = invoice.sourceFileDetails
+
+        const sourceFileName = sourceFile.file.name
 
         let sourcePdf = sourcePdfs.get(sourceFileName)
 

@@ -1,5 +1,6 @@
-import { DispatchFunction, ViewFunction} from "./model"
+import { DispatchFunction, ViewFunction, Model } from "./model"
 import { moveSortProperty, sortInvoices, SortProperty } from "./sorting"
+import { generateSummary } from "./summary"
 import { LoadedFile, Warning } from "./types"
 
 const sortPropertyNames: Record<SortProperty, string> = {
@@ -54,15 +55,33 @@ const renderSortOrder = (
         })
     }
 
-const renderLoadedFileList = (loadedFileList: LoadedFile[]) => {
+const renderLoadedFileList = (
+    loadedFileList: LoadedFile[], 
+    dispatch: DispatchFunction
+) => {
     const list = document.getElementById('loadedFileList')!
 
     list.replaceChildren()
 
+    if (loadedFileList.length == 0 ) {
+        list.append('No Files')
+    }
+
     loadedFileList.forEach(loadedFile => {
         const item = document.createElement('li')
         const fileName = loadedFile.file.name
-        item.append(fileName)
+
+        const removeButton = document.createElement('button')
+        removeButton.textContent = 'Remove'
+
+        removeButton.addEventListener('click', () => {
+            dispatch({
+                type: 'remove file',
+                file: loadedFile
+            })
+        })
+
+        item.append(fileName, removeButton)
         list.append(item)
     })
 }
@@ -85,18 +104,30 @@ const renderWarningsList = (warningsList: Warning[]) => {
     })
 }
 
-export const viewUpdate: ViewFunction = (getModel, dispatch) => {
-    const model = getModel()
+const renderSummary = (model: Model) => {
+    const summary = generateSummary(model.invoiceList)
 
-    renderLoadedFileList(model.loadedFiles)
-    renderSortOrder(model.sortOrder, dispatch)
-    renderLoadedFileList(model.loadedFiles)
-    renderWarningsList(model.warnings)
+    const pre = document.getElementById('summaryPre')!
 
-    const pre = document.getElementById('pre')!
+    pre.textContent = JSON.stringify(summary)
+}
+
+const renderModel = (model: Model) => {
+    const pre = document.getElementById('modelPre')!
 
     pre.textContent = JSON.stringify({
         ...model,
         invoiceList: sortInvoices(model.invoiceList, model.sortOrder)
     }, null, 2)
+}
+
+export const viewUpdate: ViewFunction = (getModel, dispatch) => {
+    const model = getModel()
+
+    renderLoadedFileList(model.loadedFiles, dispatch)
+    renderSortOrder(model.sortOrder, dispatch)
+    renderLoadedFileList(model.loadedFiles, dispatch)
+    renderSummary(model)
+    renderWarningsList(model.warnings)
+    renderModel(model)
 }

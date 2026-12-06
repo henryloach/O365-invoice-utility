@@ -33,5 +33,16 @@ export const update: UpdateFunction = (model, message) => {
                     message.warning
                 ]
             }
+        case 'remove file':
+            return {
+                ...model,
+                loadedFiles: model.loadedFiles.filter(
+                    file => file.hash !== message.file.hash
+                ),
+                invoiceList: model.invoiceList.filter(
+                    invoice =>
+                        invoice.sourceFileDetails.sourceFile.hash !== message.file.hash
+                )
+            }
     }
 }

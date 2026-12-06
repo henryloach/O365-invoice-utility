@@ -10,7 +10,10 @@
 
 <body>
     <div>
-        <input type="file" id="pdfPicker" accept=".pdf,application/pdf" multiple>
+        <section>
+            <h2>Input</h2>
+            <input type="file" id="pdfPicker" accept=".pdf,application/pdf" multiple>
+        </section>
         <section>
             <h2>Loaded Files</h2>
             <ul id="loadedFileList"></ul>
@@ -20,13 +23,21 @@
             <ol id="sortOrderList"></ol>
         </section>
         <section>
+            <h2>summary</h2>
+            <pre id="summaryPre"></pre>
+        </section>
+        <section>
+            <h2>Output</h2>
+            <button id="printButton">Open Ordered PDFs</button>
+            <button id="brassPlateButton">Generate Brass Plate JSON</button>
+            <button id="summaryButton">Summary</button>
+        </section>
+        <section>
             <h2>Warnings</h2>
             <ul id="warningsList"></ul> 
         </section>
-        <button id="printButton">Open Ordered PDFs</button>
-        <button id="brassPlateButton">Generate Brass Plate JSON</button>
-        <button id="summaryButton">Summary</button>
-        <pre id="pre"></pre>
+        <h2>Internal Data Model</h2>
+        <pre id="modelPre"></pre>
     </div>
 </body>
 

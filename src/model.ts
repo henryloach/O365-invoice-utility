@@ -28,6 +28,7 @@ export type Message =
     | { type: 'file loaded', file: LoadedFile, invoices: Invoice[] }
     | { type: 'sort order changed', sortOrder: SortProperty[] }
     | { type: 'warning added', warning: Warning }
+    | { type: 'remove file', file: LoadedFile}
 
 export type ViewFunction = (getModel: GetModelFunction, dispatch: DispatchFunction) => void
 export type UpdateFunction = (model: Model, message: Message) => Model

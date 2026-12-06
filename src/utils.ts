@@ -1,6 +1,6 @@
 
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
-import { Collection, Domestic, International, Invoice, Item, PersonalisationDetails, Warning } from './types'
+import { Collection, Domestic, International, Invoice, Item, PersonalisationDetails, Warning, LoadedFile } from './types'
 
 type WarningCallback = (warning: Warning) => void
 
@@ -11,7 +11,7 @@ type TokenGroup = {
 
 type ExtractedPage = {
     headerImage?: 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
-    sourceFile: File
+    sourceFile: LoadedFile
     pageNumber: number
     items: any[]
 }
@@ -19,8 +19,8 @@ type ExtractedPage = {
 type tokenisedInvoice = {
     store: 'Farrar & Tanner' | 'Swiss' | 'Gerber' | 'Buck' | 'Multi-Tool'
     tokens: PositionedToken[]
-    sourceFile: File
-    pageRange : [number, number]
+    sourceFile: LoadedFile
+    pageRange: [number, number]
 }
 
 type PositionedToken = {
@@ -81,7 +81,7 @@ function groupInvoicePages(
     return invoiceGroups
 }
 
-async function parsePages(sourceFile: File): Promise<ExtractedPage[]> {
+async function parsePages(sourceFile: LoadedFile): Promise<ExtractedPage[]> {
 
     type Shop = NonNullable<ExtractedPage['headerImage']>
 
@@ -94,7 +94,7 @@ async function parsePages(sourceFile: File): Promise<ExtractedPage[]> {
         [188, 'Buck']
     ])
 
-    const buffer = await sourceFile.arrayBuffer()
+    const buffer = await sourceFile.file.arrayBuffer()
     const pdf = await pdfjsLib.getDocument({data: new Uint8Array(buffer)}).promise
 
     const pages: ExtractedPage[] = await Promise.all(
@@ -142,7 +142,7 @@ async function parsePages(sourceFile: File): Promise<ExtractedPage[]> {
 }
 
 export async function parseInvoices(
-    sourceFile: File,
+    sourceFile: LoadedFile,
     onWarning: WarningCallback
 ): Promise<Invoice[]> {
     const pages = await parsePages(sourceFile)
@@ -174,7 +174,7 @@ function tokeniseInvoices(pageGroups: ExtractedPage[][]): tokenisedInvoice[] {
 function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: WarningCallback): Invoice {
     const { tokens, store } = tokenisedInvoice
     const sourceFileDetails = {
-        sourceFileName: tokenisedInvoice.sourceFile.name,
+        sourceFile: tokenisedInvoice.sourceFile,
         inputFilePageRange: tokenisedInvoice.pageRange
     }
     
@@ -217,6 +217,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: Warni
             }
         }
         const item = itemConstruct as Item
+        if (item.name === '') onWarning({type: 'malformed SKU', message: `malformed SKU for ${item.sku} on order ${invoiceConstruct.orderId}`})
         identifyPrinting(item)
         invoiceConstruct.items.push(item)
     }
