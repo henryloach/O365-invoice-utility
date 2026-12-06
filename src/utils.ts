@@ -486,7 +486,7 @@ function getPersonalisationType(
 function identifyPrinting(item: Item) {
     const nameAndSku = `${item.name} ${item.sku}`.toLocaleLowerCase() // for malformed SKUs
     if (!nameAndSku.includes('victorinox')) return
-    if (nameAndSku.includes(' wood ')) return
+    if (nameAndSku.includes('wood') && !nameAndSku.includes('first')) return
     if (nameAndSku.includes('alox')) return
     if (nameAndSku.includes('silvertech')) return
     if (nameAndSku.includes('swiss tool')) return
