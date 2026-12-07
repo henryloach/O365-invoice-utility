@@ -33,6 +33,16 @@ const countPersonalised = (invoices: Invoice[]) => {
     }).length
 }
 
+const countBrassPlateFronts = (invoices: Invoice[]) => {
+    return invoices.flatMap(invoice =>
+        invoice.items.filter(item =>
+            item.personalisation?.some(
+                personalisation => personalisation.position === 'Brass Plate Front'
+            )
+        )
+    ).length
+}
+
 export const generateSummary = (invoices: Invoice[]) => {
     return {
         orders : countOrders(invoices),
@@ -41,6 +51,7 @@ export const generateSummary = (invoices: Invoice[]) => {
         dpd : countDPD(invoices),
         personalised : countPersonalised(invoices),
         giftWrap : countGiftWrap(invoices), 
-        collections: countCollections(invoices)
+        collections: countCollections(invoices),
+        brassPlateFonts : countBrassPlateFronts(invoices)
     }
 }
