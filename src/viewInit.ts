@@ -144,13 +144,6 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
         URL.revokeObjectURL(url)
     })
 
-    const summaryButton = document.getElementById('summaryButton')!
-
-    summaryButton.addEventListener('click', () => {
-        const model = getModel()
-        console.log(generateSummary(model.invoiceList))
-    })
-
     const extractorButtor = document.getElementById('extractorButton')!
 
     extractorButtor.addEventListener('click', () => {

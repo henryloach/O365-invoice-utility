@@ -302,14 +302,14 @@ function isTokenQuantity(token: PositionedToken, headings: any): boolean {
 }
 
 function groupTokens(tokens: PositionedToken[], headings: any): TokenGroup[] {
+
     const tokenGroups: TokenGroup[] = []
-    
+
     const tickIndex = tokens.findIndex(token => token.str === 'Tick')
     
     const preItemTokens = tokens.slice(0, tickIndex + 1)
     const itemTokens = tokens.slice(tickIndex + 1)
     tokenGroups.push({groupType: 'pre-item', groupTokens: preItemTokens})
-
     
     let groupTokens: PositionedToken[] = []
     for (const token of itemTokens) {
@@ -323,6 +323,7 @@ function groupTokens(tokens: PositionedToken[], headings: any): TokenGroup[] {
     if (groupTokens.length > 0) {
         console.warn('Tokens remaining after final quantity:', groupTokens)
     }
+
     return tokenGroups
 }
 
@@ -369,9 +370,13 @@ function parsePersonalisationDetails(
         return []
     }
 
+    const positionLabelIndex = tokens.findIndex(
+        token => token.str === 'Positional Options:'
+    )
     const messageLabelIndex = tokens.findIndex(
         token => token.str === 'Message:'
     )
+
 
     if (messageLabelIndex === -1) {
         console.warn('Missing Message label:', tokens)
@@ -393,6 +398,11 @@ function parsePersonalisationDetails(
         return []
     }
 
+    const defaultPosition = tokens
+        .slice(positionLabelIndex + 1, messageLabelIndex)
+        .map(token => token.str)
+        .join(' ')
+
     const message = tokens
         .slice(messageLabelIndex + 1, messageEndIndex)
         .map(token => token.str)
@@ -408,7 +418,7 @@ function parsePersonalisationDetails(
     }
 
     return message.split(' || ').flatMap(part => {
-        const match = part.match(/^(.+?) Text : (.+)$/)
+        const match = part.match(/^(?:(.+?) )?Text : (.+)$/)
 
         if (!match) {
             onWarning({
@@ -418,9 +428,19 @@ function parsePersonalisationDetails(
             return []
         }
 
+        const position = match[1] ?? defaultPosition
+
+        if (!position) {
+            onWarning({
+                type: 'personalisation parse',
+                message: `Could not determine personalisation position for order ${orderId}`
+            })
+            return []
+        }
+
         return [{
             type,
-            position: match[1],
+            position,
             font: font as PersonalisationDetails['font'],
             text: match[2]
         }]
@@ -437,6 +457,7 @@ function getTokenGroupType(tokens: PositionedToken[]): TokenGroup['groupType'] {
     if (tokens[0].str === 'Engraved') return 'personalisation'
     if (tokens[0].str === 'Embossed') return 'personalisation'
     if (tokens[0].str === 'Embroidered') return 'personalisation'
+    if (tokens[0].str === 'Personalised') return 'personalisation'
     if (tokens[0].str === 'FREE GIFT:') return 'free gift'
     if (tokens[0].str === 'Gift wrap:') return 'gift wrap'
     if (tokens[0].str === 'Gift card:' && tokens[1].str === 'Plain Gift Tag') return 'gift tag'

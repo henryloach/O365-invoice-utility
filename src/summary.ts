@@ -6,11 +6,11 @@ const countCollections = (invoices: Invoice[]) => {
 }
 
 const countInternationals = (invoices: Invoice[]) => {
-    return filterInternationals.length
+    return filterInternationals(invoices).length
 }
 
 const countGiftWrap = (invoices: Invoice[]) => {
-    return filterGiftWrap.length
+    return filterGiftWrap(invoices).length
 }
 
 const countDPD = (invoices: Invoice[]) => {
@@ -19,8 +19,12 @@ const countDPD = (invoices: Invoice[]) => {
 
 const countOrders = (invoices: Invoice[]) => invoices.length
 
+export const flattenItems = (invoices: Invoice[]) => {
+    return invoices.flatMap(invoice => invoice.items.map(_ => _))
+}
+
 const countItems = (invoices: Invoice[]) => {
-    return invoices.flatMap(invoice => invoice.items.map(_ => _)).length
+    return flattenItems(invoices).length
 }
 
 const countPersonalised = (invoices: Invoice[]) => {

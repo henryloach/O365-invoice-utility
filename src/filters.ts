@@ -1,3 +1,4 @@
+import { flattenItems } from "./summary"
 import { Invoice, Item } from "./types"
 
 export const filterCollections = (invoices: Invoice[]) => {
@@ -12,7 +13,8 @@ export const filterInternationals = (invoices: Invoice[]) => {
 }
 
 export const filterGiftWrap = (invoices: Invoice[]) => {
-    return invoices.filter(invoice => invoice.items.some(item => item.giftWrap))
+    const items = flattenItems(invoices)
+    return items.filter(item => item.giftWrap)
 }
 
 export const filterDPD = (invoices: Invoice[]) => {
