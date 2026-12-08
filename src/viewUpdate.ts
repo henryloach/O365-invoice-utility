@@ -1,7 +1,8 @@
 import { DispatchFunction, ViewFunction, Model } from "./model"
 import { moveSortProperty, sortInvoices, SortProperty } from "./sorting"
 import { generateSummary } from "./summary"
-import { LoadedFile, Warning } from "./types"
+import { LoadedFile } from "./types"
+import { generateWarnings } from './warnings'
 
 const sortPropertyNames: Record<SortProperty, string> = {
     shippingGroup: 'Shipping Group',
@@ -86,7 +87,9 @@ const renderLoadedFileList = (
     })
 }
 
-const renderWarningsList = (warningsList: Warning[]) => {
+const renderWarningsList = (model: Model) => {
+    const warningsList = generateWarnings(model)
+
     const list = document.getElementById('warningsList')!
 
     list.replaceChildren()
@@ -128,6 +131,6 @@ export const viewUpdate: ViewFunction = (getModel, dispatch) => {
     renderSortOrder(model.sortOrder, dispatch)
     renderLoadedFileList(model.loadedFiles, dispatch)
     renderSummary(model)
-    renderWarningsList(model.warnings)
     renderModel(model)
+    renderWarningsList(model)
 }

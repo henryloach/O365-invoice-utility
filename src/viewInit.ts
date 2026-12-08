@@ -37,34 +37,9 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
                 continue
             }
 
-            const timestamps = [
-                ...model.loadedFiles.map(loadedFile => loadedFile.file.lastModified),
-                file.lastModified
-            ]
-
-            const earliest = Math.min(...timestamps)
-            const latest = Math.max(...timestamps)
-
-            const oneHour = 60 * 60 * 1000
-
-            if (latest - earliest > oneHour) {
-                dispatch({
-                    type: 'warning added',
-                    warning: {
-                        type: 'file date range',
-                        message: 'Loaded file timestamps span more than one hour.'
-                    }
-                })
-            }
-
             console.log(`Processing: ${file.name}`)
 
-            const invoices = await parseInvoices(newLoadedFile, warning => {
-                dispatch({
-                    type: 'warning added',
-                    warning
-                })
-            })
+            const invoices = await parseInvoices(newLoadedFile)
 
             dispatch({
                 type: 'file loaded',
@@ -75,9 +50,6 @@ export const viewInit: ViewFunction = (getModel, dispatch) => {
 
         pdfPicker.value = ''
     })
-
-    ///
-
 
     const printButton = document.getElementById('printButton')!
 

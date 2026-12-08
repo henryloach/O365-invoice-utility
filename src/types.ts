@@ -25,11 +25,6 @@ export type PersonalisationDetails = {
     font? : Font
 }
 
-export type Warning = {
-    type: 'duplicate file' | 'file date range' | 'personalisation parse' | 'malformed SKU'
-    message: string
-}
-
 export type LoadedFile = {
     file: File
     hash: string

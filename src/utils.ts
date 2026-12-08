@@ -1,8 +1,6 @@
 
 import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
-import { Collection, Domestic, International, Invoice, Item, PersonalisationDetails, Warning, LoadedFile } from './types'
-
-type WarningCallback = (warning: Warning) => void
+import { Collection, Domestic, International, Invoice, Item, PersonalisationDetails, LoadedFile } from './types'
 
 type TokenGroup = {
     groupType: 'pre-item' | 'item' | 'personalisation' | 'gift wrap' | 'gift card' | 'gift tag' | 'free gift',
@@ -142,13 +140,12 @@ async function parsePages(sourceFile: LoadedFile): Promise<ExtractedPage[]> {
 }
 
 export async function parseInvoices(
-    sourceFile: LoadedFile,
-    onWarning: WarningCallback
+    sourceFile: LoadedFile
 ): Promise<Invoice[]> {
     const pages = await parsePages(sourceFile)
     const invoiceGroups = groupInvoicePages(pages)
     const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
-    const invoices = tokenisedInvoices.map(tokeniseInvoice => parseInvoiceTokens(tokeniseInvoice, onWarning))
+    const invoices = tokenisedInvoices.map(tokeniseInvoice => parseInvoiceTokens(tokeniseInvoice))
     return invoices
 }
 
@@ -171,7 +168,7 @@ function tokeniseInvoices(pageGroups: ExtractedPage[][]): tokenisedInvoice[] {
     })
 }
 
-function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: WarningCallback): Invoice {
+function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     const { tokens, store } = tokenisedInvoice
     const sourceFileDetails = {
         sourceFile: tokenisedInvoice.sourceFile,
@@ -205,7 +202,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: Warni
                 itemConstruct.quantity = quantity
             }
             if (groupType === 'personalisation') {
-                itemConstruct.personalisation = parsePersonalisationDetails(groupTokens, headings, orderId, onWarning)
+                itemConstruct.personalisation = parsePersonalisationDetails(groupTokens, headings, orderId)
             }
             if (groupType === 'gift wrap') {
                 itemConstruct.giftWrap = parseGiftWrap(groupTokens)
@@ -217,7 +214,6 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice, onWarning: Warni
             }
         }
         const item = itemConstruct as Item
-        if (item.name === '') onWarning({type: 'malformed SKU', message: `malformed SKU for ${item.sku} on order ${invoiceConstruct.orderId}`})
         identifyPrinting(item)
         invoiceConstruct.items.push(item)
     }
@@ -360,8 +356,7 @@ function findHeadings(tokens: PositionedToken[]) {
 function parsePersonalisationDetails(
     tokens: PositionedToken[],
     headings: any,
-    orderId: string,
-    onWarning: WarningCallback
+    orderId: string
 ): PersonalisationDetails[] {
     const type = getPersonalisationType(tokens[0])
 
@@ -421,20 +416,14 @@ function parsePersonalisationDetails(
         const match = part.match(/^(?:(.+?) )?Text : (.+)$/)
 
         if (!match) {
-            onWarning({
-                type: 'personalisation parse',
-                message: `Could not parse personalisation message for order ${orderId}`
-            })
+            console.warn(`Could not parse personalisation message for order ${orderId}`)
             return []
         }
 
         const position = match[1] ?? defaultPosition
 
         if (!position) {
-            onWarning({
-                type: 'personalisation parse',
-                message: `Could not determine personalisation position for order ${orderId}`
-            })
+            console.warn(`Could not determine personalisation position for order ${orderId}`)
             return []
         }
 
