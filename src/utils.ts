@@ -495,6 +495,8 @@ function getPersonalisationType(
     switch (token.str) {
         case 'Engraved':
             return 'engraving'
+        case 'Personalised':
+            return 'engraving'
         case 'Embossed':
             return 'embossing'
         case 'Embroidered':

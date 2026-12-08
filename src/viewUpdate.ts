@@ -109,7 +109,7 @@ const renderSummary = (model: Model) => {
 
     const pre = document.getElementById('summaryPre')!
 
-    pre.textContent = JSON.stringify(summary)
+    pre.textContent = JSON.stringify(summary, null, 2)
 }
 
 const renderModel = (model: Model) => {
