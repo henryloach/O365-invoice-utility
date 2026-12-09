@@ -88,17 +88,18 @@ const renderLoadedFileList = (
 }
 
 const renderWarningsList = (model: Model) => {
-    const warningsList = generateWarnings(model)
+    let warnings = generateWarnings(model)
+    warnings = warnings.filter(warning => warning.type !== 'malformedSKU')
 
     const list = document.getElementById('warningsList')!
 
     list.replaceChildren()
 
-    if ( warningsList.length == 0 ) {
+    if ( warnings.length == 0 ) {
         list.append('No Warnings')
     }
 
-    warningsList.forEach(warning => {
+    warnings.forEach(warning => {
         const item = document.createElement('li')
         const warningType = warning.type
         const warningMessge = warning.message

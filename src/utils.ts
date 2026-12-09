@@ -3,7 +3,7 @@ import * as pdfjsLib from 'pdfjs-dist/webpack.mjs'
 import { Collection, Domestic, International, Invoice, Item, PersonalisationDetails, LoadedFile } from './types'
 
 type TokenGroup = {
-    groupType: 'pre-item' | 'item' | 'personalisation' | 'gift wrap' | 'gift card' | 'gift tag' | 'free gift',
+    groupType: 'pre-item' | 'item' | 'personalisation' | 'gift wrap' | 'gift card' | 'gift tag' | 'free gift' | 'personalisation continued',
     groupTokens: PositionedToken[]
 }
 
@@ -105,7 +105,6 @@ async function parsePages(sourceFile: LoadedFile): Promise<ExtractedPage[]> {
                 .filter(item => item.str.trim() !== '')
             const operatorList = await page.getOperatorList()
 
-            ////// JANK
             let headerImage: Shop | undefined
 
             for (let i = 0; i < operatorList.fnArray.length; i++) {
@@ -125,7 +124,6 @@ async function parsePages(sourceFile: LoadedFile): Promise<ExtractedPage[]> {
                     }
                 }
             }
-            //////
 
             return {
                 sourceFile,
@@ -312,10 +310,17 @@ function groupTokens(tokens: PositionedToken[], headings: any): TokenGroup[] {
         groupTokens.push(token)
         if (isTokenQuantity(token, headings)) {
             const groupType = getTokenGroupType(groupTokens)
-            tokenGroups.push({groupType, groupTokens})
+            if (groupType === 'personalisation continued') {
+                const personalisationStart = tokenGroups.pop()?.groupTokens
+                groupTokens = [...personalisationStart as PositionedToken[], ...groupTokens]
+                tokenGroups.push({groupType: 'personalisation', groupTokens})
+            } else {
+                tokenGroups.push({groupType, groupTokens})
+            }
             groupTokens = []
         }
     }
+
     if (groupTokens.length > 0) {
         console.warn('Tokens remaining after final quantity:', groupTokens)
     }
@@ -368,49 +373,81 @@ function parsePersonalisationDetails(
     const positionLabelIndex = tokens.findIndex(
         token => token.str === 'Positional Options:'
     )
+
     const messageLabelIndex = tokens.findIndex(
         token => token.str === 'Message:'
     )
 
+    const fontLabelIndex = tokens.findIndex(
+        token => token.str === 'Font Type:'
+    )
 
     if (messageLabelIndex === -1) {
         console.warn('Missing Message label:', tokens)
         return []
     }
 
-    const fontLabelIndex = tokens.findIndex(
-        token => token.str === 'Font Type:'
-    )
+    // Find the end of the positional options section
+    const positionEndIndex = fontLabelIndex > positionLabelIndex
+        ? fontLabelIndex
+        : messageLabelIndex
 
-    const messageEndIndex = fontLabelIndex === -1
-        ? tokens.findIndex((token, index) =>
+    const defaultPosition = positionLabelIndex === -1
+        ? ''
+        : tokens
+            .slice(positionLabelIndex + 1, positionEndIndex)
+            .map(token => token.str)
+            .join(' ')
+
+    // Find the end of the message section
+    const messageEndIndex = fontLabelIndex > messageLabelIndex
+        ? fontLabelIndex
+        : tokens.findIndex((token, index) =>
             index > messageLabelIndex && isTokenQuantity(token, headings)
         )
-        : fontLabelIndex
 
     if (messageEndIndex === -1) {
         console.warn('Could not find end of personalisation message:', tokens)
         return []
     }
 
-    const defaultPosition = tokens
-        .slice(positionLabelIndex + 1, messageLabelIndex)
-        .map(token => token.str)
-        .join(' ')
-
-    const message = tokens
-        .slice(messageLabelIndex + 1, messageEndIndex)
-        .map(token => token.str)
-        .join(' ')
-
     const font = fontLabelIndex === -1
-        ? 'serif' // Replace with the actual default font for embossing
+        ? 'serif'
         : tokens[fontLabelIndex + 1]?.str.toLowerCase()
 
-    if (!message.trim() || !font) {
-        console.warn('Incomplete personalisation details:', tokens)
+    if (!font) {
+        console.warn('Could not determine font:', tokens)
         return []
     }
+
+    const messageTokens = tokens.slice(
+        messageLabelIndex + 1,
+        messageEndIndex
+    )
+
+    // Phone orders: each message is a separate token
+    if (!messageTokens.some(token => token.str.includes('Text :'))) {
+        return messageTokens.flatMap(token => {
+            const match = token.str.match(/^(.+?):\s*(.+)$/)
+
+            if (!match) {
+                console.warn(`Could not parse personalisation message for order ${orderId}`)
+                return []
+            }
+
+            return [{
+                type,
+                position: match[1],
+                font: font as PersonalisationDetails['font'],
+                text: match[2]
+            }]
+        })
+    }
+
+    // Standard orders: messages may contain multiple personalisations
+    const message = messageTokens
+        .map(token => token.str)
+        .join(' ')
 
     return message.split(' || ').flatMap(part => {
         const match = part.match(/^(?:(.+?) )?Text : (.+)$/)
@@ -452,6 +489,7 @@ function getTokenGroupType(tokens: PositionedToken[]): TokenGroup['groupType'] {
     if (tokens[0].str === 'Gift card:' && tokens[1].str === 'Plain Gift Tag') return 'gift tag'
     if (tokens[0].str === 'Gift card:') return 'gift card'
     if (tokens[0].str === 'To:') return 'gift tag'
+    if (tokens[0].str === 'Message:') return 'personalisation continued'
     return 'item'
 }
 
