@@ -140,11 +140,16 @@ async function parsePages(sourceFile: LoadedFile): Promise<ExtractedPage[]> {
 export async function parseInvoices(
     sourceFile: LoadedFile
 ): Promise<Invoice[]> {
-    const pages = await parsePages(sourceFile)
-    const invoiceGroups = groupInvoicePages(pages)
-    const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
-    const invoices = tokenisedInvoices.map(tokeniseInvoice => parseInvoiceTokens(tokeniseInvoice))
-    return invoices
+    try {
+        const pages = await parsePages(sourceFile)
+        const invoiceGroups = groupInvoicePages(pages)
+        const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
+        const invoices = tokenisedInvoices.map(tokeniseInvoice => parseInvoiceTokens(tokeniseInvoice))
+        return invoices
+    } catch {
+        window.alert(`File: ${sourceFile.file.name} failed to Load. Contact Chris.`)
+        return []
+    }
 }
 
 function tokeniseInvoices(pageGroups: ExtractedPage[][]): tokenisedInvoice[] {
@@ -219,6 +224,7 @@ function parseInvoiceTokens(tokenisedInvoice: tokenisedInvoice): Invoice {
     if (!validateInvoice(invoiceConstruct as Invoice)) {
         console.warn('Invalid invoice structure:', invoiceConstruct)
     }    
+
     return invoiceConstruct as Invoice
 }
 

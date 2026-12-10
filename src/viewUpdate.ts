@@ -89,7 +89,7 @@ const renderLoadedFileList = (
 
 const renderWarningsList = (model: Model) => {
     let warnings = generateWarnings(model)
-    warnings = warnings.filter(warning => warning.type !== 'malformedSKU')
+    warnings = warnings.filter(warning => warning.severity < 2)
 
     const list = document.getElementById('warningsList')!
 
