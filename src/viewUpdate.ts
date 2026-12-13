@@ -57,11 +57,11 @@ const renderSortOrder = (
     }
 
 const renderLoadedFileList = (
-    loadedFileList: LoadedFile[], 
+    model: Model, 
     dispatch: DispatchFunction
 ) => {
     const list = document.getElementById('loadedFileList')!
-
+    const loadedFileList = model.loadedFiles
     list.replaceChildren()
 
     if (loadedFileList.length == 0 ) {
@@ -83,6 +83,13 @@ const renderLoadedFileList = (
         })
 
         item.append(fileName, removeButton)
+
+        if (!model.invoiceList.some(invoice => invoice.sourceFileDetails.sourceFile.hash === loadedFile.hash)) {
+            item.append('Load Error x')     
+        } else {
+            item.append('Load Okay (Hopefully)')
+        }
+
         list.append(item)
     })
 }
@@ -128,9 +135,9 @@ const renderModel = (model: Model) => {
 export const viewUpdate: ViewFunction = (getModel, dispatch) => {
     const model = getModel()
 
-    renderLoadedFileList(model.loadedFiles, dispatch)
+    renderLoadedFileList(model, dispatch)
     renderSortOrder(model.sortOrder, dispatch)
-    renderLoadedFileList(model.loadedFiles, dispatch)
+    renderLoadedFileList(model, dispatch)
     renderSummary(model)
     renderModel(model)
     renderWarningsList(model)
