@@ -145,7 +145,6 @@ export async function parseInvoices(
         const invoiceGroups = groupInvoicePages(pages)
         const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
         const invoices = tokenisedInvoices.map(tokeniseInvoice => parseInvoiceTokens(tokeniseInvoice))
-        if (Math.random() > 0.5) throw new Error('foo')
         return invoices
     } catch {
         window.alert(`File: ${sourceFile.file.name} failed to Load. Contact Chris.`)
