@@ -146,8 +146,13 @@ export async function parseInvoices(
         const tokenisedInvoices = tokeniseInvoices(invoiceGroups)
         const invoices = tokenisedInvoices.map(tokeniseInvoice => parseInvoiceTokens(tokeniseInvoice))
         return invoices
-    } catch {
-        window.alert(`File: ${sourceFile.file.name} failed to Load. Contact Chris.`)
+    } catch (error) {
+        console.error(`Failed to parse ${sourceFile.file.name}:`, error)
+
+        window.alert(
+            `File: ${sourceFile.file.name} failed to Load.\nContact Chris.\n\n${error}`
+        )
+
         return []
     }
 }
