@@ -150,7 +150,7 @@ export async function parseInvoices(
         console.error(`Failed to parse ${sourceFile.file.name}:`, error)
 
         window.alert(
-            `File: ${sourceFile.file.name} failed to Load.\nContact Chris.\n\n${error}`
+            `File: ${sourceFile.file.name} failed to Load.\nContact Chris.\n\nError:\n${error}`
         )
 
         return []
